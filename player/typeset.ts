@@ -37,7 +37,7 @@ function atoms(s: string): string {
     const c = s[i];
     if (SUB[c]) { let v = ''; while (SUB[s[i]]) v += SUB[s[i++]]; out += `_{${v}}`; continue; }
     if (SUP[c]) { let v = ''; while (SUP[s[i]]) v += SUP[s[i++]]; out += `^{${v}}`; continue; }
-    if (c === '_' ) { const m = /^_\{?([A-Za-z0-9]{1,4})\}?/.exec(s.slice(i)); if (m) { out += `_{${m[1]}}`; i += m[0].length; continue; } }
+    if (c === '_' ) { const m = /^_\{?([A-Za-z0-9]{1,4})\}?/.exec(s.slice(i)); if (m) { out += `_{${m[1]}}`; i += m[0].length; continue; } out += '\\_'; i++; continue; }   // 后面不是下标：照原样显示，不能留个半截公式
     const fn = FUNCS.find((f) => s.startsWith(f, i) && !/[A-Za-z]/.test(s[i + f.length] ?? '') && !/[A-Za-z]/.test(s[i - 1] ?? ''));
     if (fn) { out += `\\${['arcsin', 'arccos', 'arctan'].includes(fn) ? `operatorname{${fn}}` : fn} `; i += fn.length; continue; }
     if (GREEK[c]) { out += `\\${GREEK[c]} `; i++; continue; }
@@ -89,7 +89,7 @@ export function pieces(s: string): Piece[] {
     if (part.length > 2 && part.startsWith('$') && part.endsWith('$')) { out.push({ tex: part.slice(1, -1) }); continue; }
     let last = 0;
     // t上、F合 这类中文下标先换成占位，排进公式
-    const src = part.replace(new RegExp(`\\b([tvaFEQWPfTNIRUrxs])([${CN_SUB}])(?![\\u4e00-\\u9fa5])`, 'g'), '$1\u0001$2\u0002');
+    const src = part.replace(new RegExp(`([A-Za-zα-ω])_(?:\\{([${CN_SUB}])\\}|([${CN_SUB}]))`, 'g'), '$1\u0001$2$3\u0002').replace(new RegExp(`\\b([tvaFEQWPfTNIRUrxs])([${CN_SUB}])(?![\\u4e00-\\u9fa5])`, 'g'), '$1\u0001$2\u0002');
     const re = new RegExp(RUN.source.replace('[A-Za-z0-9', '[\\u0001\\u0002' + CN_SUB + 'A-Za-z0-9'), 'g');
     for (const m of src.matchAll(re)) {
       // 占位之外的中文不能算进公式
@@ -148,3 +148,5 @@ export function punctuatedHtml(input: Piece[], math: (s: string) => string, text
     return p.text.split(/([^\s][，。；：！？、）]+)/g).map((part, i) => i % 2 ? `<span class="keep-punctuation">${text(part)}</span>` : text(part)).join('');
   }).join('');
 }
+/** 题目没写标题时，用题干开头当名字，免得列表里全是“我放进来的题” */
+export const nameOf = (P: { title?: string; stem?: string }): string => { const t = P.title?.trim(); if (t) return t; const s = String(P.stem ?? '').replace(/\$[^$]*\$/g, '…').replace(/^\s*(?:\d+\s*[.．、])?\s*(?:[（(]\s*\d+\s*分\s*[)）])?\s*(?:如图(?:所示)?[，,]?)?/, '').split(/[。；\n]/)[0].trim(); return s ? s.length > 18 ? `${s.slice(0, 18)}…` : s : '我放进来的题'; };

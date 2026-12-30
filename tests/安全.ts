@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { escapeHtml, idHtml } from '../player/typeset.ts';
+import { escapeHtml, idHtml, nameOf, pieces, punctuatedHtml } from '../player/typeset.ts';
 import { cspOf } from '../tools/csp.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), read = (f: string) => readFileSync(join(root, f), 'utf8');
@@ -16,6 +16,11 @@ ok('名字里的标签按文字显示', () => {
   const evil = `R<img src=x onerror="alert('1')">`;
   for (const html of [escapeHtml(evil), idHtml(evil)]) assert.ok(!/[<>"']/.test(html), html);
   assert.equal(idHtml('R_1'), '<em>R</em><sub>1</sub>'); assert.equal(idHtml('电源'), '电源');
+});
+ok('文字里没加 $ 的 t_上、v_{甲} 排成下标，落单的下划线照原样，不出现半截公式', () => {
+  const out = (s: string) => punctuatedHtml(pieces(s), (x) => `[${x}]`, (x) => x);
+  assert.equal(out('时间t_上 和 v_{甲} 之比'), '时间[t_{\\text{上}}] 和 [v_{\\text{甲}}] 之比'); assert.ok(!/_\]/.test(out('F_ 是').replace('\\_', '')));
+  assert.equal(nameOf({ stem: '11.（12分）如图，小球从斜面滑下。求速度' }), '小球从斜面滑下'); assert.equal(nameOf({ title: '斜面', stem: 'x' }), '斜面');
 });
 ok('页面里没有写在标签上的事件（CSP 会拦，功能会失灵）', () => {
   for (const f of ['player/index.html', 'player/play.html', ...readdirSync(join(root, 'player')).filter((x) => x.endsWith('.ts')).map((x) => `player/${x}`)])

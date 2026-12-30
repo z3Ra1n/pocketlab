@@ -18,7 +18,7 @@ import { drawChart, drawPlot, hasChart } from './charts.ts';
 import { chartHeight, toolbarCaption } from './visual-rules.ts';
 import { sampleAt, tailEnd } from './timeline.ts';
 import { byYear, chooseDim, phasesOf, stageLines, SEC_GROUPS, secOf, studentIdea, topicOf, yearOf, type Phase } from './view-rules.ts';
-import { pieces, punctuatedHtml, plainToTex, qLabel, askLabels, escapeHtml as h } from './typeset.ts';
+import { pieces, punctuatedHtml, plainToTex, qLabel, askLabels, escapeHtml as h, nameOf } from './typeset.ts';
 import { colorMath, type MathVisibility } from './math-colors.ts';
 import { fitFormulas } from './formula-fit.ts';
 import { storyHints } from '../engine/validate.ts';
@@ -57,7 +57,7 @@ type Ask = Problem['asks'][number];
 
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 // 公式字段里本不该有 $（AI 常把 $…$ 也写进去，KaTeX 会把它画成红字）：没转义的 $ 一律去掉
-const tex = (s: string, display = false) => { s = s.replace(/(?<!\\)\$/g, ''); try { return katex.renderToString(s, { throwOnError: false, displayMode: display }); } catch { return h(s); } };
+const tex = (s: string, display = false) => { s = s.replace(/(?<!\\)\$/g, ''); try { return katex.renderToString(s, { throwOnError: true, strict: 'ignore', displayMode: display }); } catch { return h(s); } };
 /** AI 写的文字：物理量和单位按试卷排，其余原样 */
 const memo = new Map<string, string>();
 const rich = (x: unknown) => { const key = String(x ?? ''); let v = memo.get(key); if (v === undefined) { v = punctuatedHtml(pieces(key), tex, h); if (memo.size > 3000) memo.clear(); memo.set(key, v); } return v; };
@@ -1327,7 +1327,7 @@ $('pasteRun').onclick = () => {
   const p = reply.problem;
   const issue: PasteIssue | undefined = reply.repair ? { kind: 'scene', count: reply.issueCount } : p.unsupported ? { kind: 'unsupported' } : undefined;
   const repair = reply.repair ?? (p.unsupported ? `这道题还不能演示，请对照原题完善场景，保留小问和分步解答，重新输出完整回复。${KEEP_SIM}` : undefined);
-  const m: Mine = { id: old?.id ?? crypto.randomUUID(), name: p.title ?? '我放进来的题', problem: p,
+  const m: Mine = { id: old?.id ?? crypto.randomUUID(), name: nameOf(p), problem: p,
     image: pendingImage ?? old?.image, time: old?.time ?? Date.now(), original: reply.original, repair, attempts, lastPasteIssue: issue };
   if (old) mine[mine.indexOf(old)] = m; else mine.unshift(m);
   automaticOwner = `m:${m.id}:${attempts}`; copied = undefined;
@@ -1447,7 +1447,7 @@ async function openJob(id: string): Promise<string | undefined> {
       const roles = j.images ?? ['q'], urls = j.images ? roles.map((r, k) => r === 'q' ? `api/jobs/${encodeURIComponent(id)}/image/${k}` : '').filter(Boolean) : [`api/jobs/${encodeURIComponent(id)}/image`];
       image = await stack(await Promise.all(urls.map(async (u) => (await fetch(u)).blob())));
     } catch { /* 没图也能看 */ }
-    const m: Mine = { id: `job-${j.id}`, name: p.title ?? j.title ?? '我放进来的题', problem: p, image, spoiler: j.together || undefined, time: j.created, original: reply.original, repair: reply.repair ?? j.repair ?? undefined, attempts: 1,
+    const m: Mine = { id: `job-${j.id}`, name: p.title ?? j.title ?? nameOf(p), problem: p, image, spoiler: j.together || undefined, time: j.created, original: reply.original, repair: reply.repair ?? j.repair ?? undefined, attempts: 1,
       lastPasteIssue: reply.repair ? { kind: 'scene', count: reply.issueCount } : undefined };
     const i = mine.findIndex((x) => x.id === m.id); if (i >= 0) mine[i] = m; else mine.unshift(m);
     await saveMine(m);
