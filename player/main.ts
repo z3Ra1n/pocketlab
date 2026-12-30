@@ -116,6 +116,8 @@ async function run(problem: Problem, name: string, opts: RunOpts = {}) {
   busy = true; let shown = false;
   worker.onmessage = (e) => {
     if (e.data.id !== id) return;
+    // 已经换了题：这份结果只记下来，不能画到新题上
+    if (id !== reqId) { if (!e.data.ok) busy = false; else if (!e.data.solved.pending) { busy = false; remember(key, e.data.solved); } return; }
     if (!e.data.ok) { busy = false; failed(e.data.error, opts); return; }
     const s = e.data.solved as Solved;
     if (!s.pending) { busy = false; remember(key, s); }
@@ -129,7 +131,7 @@ async function run(problem: Problem, name: string, opts: RunOpts = {}) {
     }
     shown = true; arrive(s, opts);
   };
-  worker.onerror = (e) => { if (reqId === id) { busy = false; failed(e.message || '后台计算中断', opts); } };
+  worker.onerror = (e) => { busy = false; if (reqId === id) { failed(e.message || '后台计算中断', opts); } };
   worker.postMessage({ id, problem });
 }
 let qaFail = '';
@@ -153,8 +155,11 @@ function cannotRead() {
   const box = $('sceneLoading'); box.hidden = false; box.classList.add('failed'); box.classList.remove('static');
   box.querySelector('strong')!.textContent = '这段回复暂时读不出来'; box.querySelector('span:last-child')!.textContent = unreadable; document.body.dataset.state = 'ready';
 }
+/** S 是哪道题的结果。新题还在下载、计算时和 P 对不上，这段时间点小问、翻步都不理：拿旧结果配新题会报错，把好题说成画不出来 */
+let solvedFor: Problem | undefined;
 async function arrive(s: Solved, opts: RunOpts) {
-  clearTimeout(loadTimer); S = s; if (!opts.tried) catalog.set(keyOf(baseP ?? P), catalogState(P, s)); if (!opts.tried) baseS = s; renderOptions();
+  const id = reqId;
+  clearTimeout(loadTimer); S = s; solvedFor = P; if (!opts.tried) catalog.set(keyOf(baseP ?? P), catalogState(P, s)); if (!opts.tried) baseS = s; renderOptions();
   if (!opts.tried) buildTry();
   showVerdict();
   const scene = $('scene');
@@ -172,8 +177,10 @@ async function arrive(s: Solved, opts: RunOpts) {
   for (const id of ['scene', 'chart']) $(id).toggleAttribute('data-letters', !!S.samples);
   $('lettersNote').hidden = !S.samples; ($('lettersNote') as HTMLDetailsElement).open = false;
   const isCircuit = !!S.sim!.circuit;
-  $('altSeg').hidden = !(isCircuit && canUse3d); if (isCircuit && canUse3d) await needBench();
+  $('altSeg').hidden = !(isCircuit && canUse3d); if (isCircuit && canUse3d && !await needBench()) { $('altSeg').hidden = true; }
+  if (id !== reqId) return;   // 等画法下载时已经换了题
   sim = S.sim; await setDim(canUse3d && !isCircuit ? chooseDim(S.sim!) : '2d', false);
+  if (id !== reqId) return;
   $('sceneLoading').hidden = true;
   selectKept();
 }
@@ -403,7 +410,7 @@ function wireNav() { const p = document.getElementById('prevStep'), n = document
 $('allBtn').onclick = () => select(-1);
 $('paperBtn').onclick = () => select(-2);
 /** 走到第 n 步：画面平滑走到那一刻停下，标注换成这一步的 */
-function goStep(n: number) {
+function goStep(n: number) { if (solvedFor !== P) return;
   if (!lesson.length || waiting() || watching() || changedConditions) return;
   stepIdx = Math.max(0, Math.min(n, lesson.length - 1)); playing = false;
   if (!sim) { renderCaption(); return; }
@@ -426,6 +433,7 @@ function applyStep() { updateToolbar(); const st = lesson[stepIdx], sh = st?.sho
 // ---------- 选一问 ----------
 /** 选中一问并画出来。画的时候出错（多半是 scene 里有名字或数值写错）不能停在空画面上：退回只看讲解，并给出修改提示 */
 function select(i: number) {
+  if (solvedFor !== P) return;
   try { drawAsk(i); } catch (e) {
     if (P.unsupported) throw e;   // 已经只看讲解了还出错：交给 failed 里最后那道提示
     console.error(e);
@@ -519,7 +527,7 @@ function windowFor(a: AskResult, q?: Ask): [number, number] {
 /** 不管物理上多长，这一段都用约 12 秒看完（时间窗长度为 0 的静止画面也给一个正数：按它当除数，为 0 时播放时刻会变成 NaN，整幅画面就空了） */
 const speedFor = (dur: number) => (dur > 0 ? dur : 1) / 12;
 /** 时间读数：微观题的时间很短，用科学计数法 */
-const fmtT = (x: number) => w1 - w0 < .05 ? x.toExponential(2) : x.toFixed(2);
+const fmtT = (x: number) => w1 - w0 < .05 ? x ? x.toExponential(2) : '0' : x.toFixed(2);
 function buildTimeline() {
   const track = $('track'), span = w1 - w0 || 1; track.innerHTML = ''; track.parentElement!.classList.toggle('single', !phases.length || phases.length > 6);
   phases.forEach((p) => { const b = document.createElement('button'); b.textContent = p.label; b.title = p.label; b.style.flexGrow = String(Math.max(p.t1 - p.t0, span * .1)); b.onclick = () => { t = Math.max(p.t0, w0); glide = null; playing = false; syncStep(); draw(); }; track.append(b); });
@@ -581,12 +589,12 @@ function rateText() {
 
 // ---------- 舞台 ----------
 const stage2d = new Scene2D($('scene'));
-let stage3d: Scene3D | undefined, loading3d: Promise<void> | undefined;
+let stage3d: Scene3D | undefined, loading3d: Promise<boolean> | undefined;
 const canUse3d = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-const need3d = () => loading3d ??= import('./scene3d.ts').then((m) => { stage3d = new m.Scene3D($('scene')); stage3d.toggle('velocity', flag('velocity')); stage3d.toggle('force', flag('force')); stage3d.toggle('trail', flag('trail')); });
+const need3d = () => loading3d ??= import('./scene3d.ts').then((m) => { stage3d = new m.Scene3D($('scene')); stage3d.toggle('velocity', flag('velocity')); stage3d.toggle('force', flag('force')); stage3d.toggle('trail', flag('trail')); return true; }).catch(() => { loading3d = undefined; return false; });   // 没下载成功：先用平面画，下次再试
 const flag = (k: string) => ($(`${k}Toggle`) as HTMLInputElement).checked;
-let bench: Bench3D | undefined, loadingBench: Promise<void> | undefined, real = true;
-const needBench = () => loadingBench ??= import('./bench3d.ts').then((m) => { bench = new m.Bench3D($('scene')); });
+let bench: Bench3D | undefined, loadingBench: Promise<boolean> | undefined, real = true;
+const needBench = () => loadingBench ??= import('./bench3d.ts').then((m) => { bench = new m.Bench3D($('scene')); return true; }).catch(() => { loadingBench = undefined; return false; });
 const usesBench = () => !!sim?.circuit && real && canUse3d && !!bench;
 const active = (): Scene2D | Scene3D | Bench3D => usesBench() ? bench! : dim === '3d' && stage3d ? stage3d : stage2d;
 const showMode = () => { $('scene').dataset.mode = usesBench() ? 'bench' : dim === '3d' ? 'd3' : 'd2'; };
@@ -609,7 +617,9 @@ function syncNotation() {
   if(stage3d){stage3d.setMasses(masses);stage3d.symbolsOnly=!!S.samples;}
 }
 async function setDim(next: '2d' | '3d', redraw = true) {
-  if (next === '3d') await need3d();
+  const id = reqId;
+  if (next === '3d' && !await need3d()) next = '2d';
+  if (id !== reqId) return;
   dim = next;
   syncNotation(); showMode();
   document.querySelector<HTMLElement>('.view-controls')!.hidden = dim === '2d' || !!S?.sim?.circuit;
@@ -633,6 +643,7 @@ function syncCam() {
   const bar = $('camBar'), on = !!sim && !usesBench() && !(sim.board?.flat) && !sim.circuit;
   bar.hidden = !on; if (!on) return;
   const st = dim === '2d' ? stage2d.camState : null, wide = bar.querySelector<HTMLButtonElement>('[data-cam=wide]')!;
+  bar.querySelector<HTMLButtonElement>('[data-cam=reset]')!.hidden = !!st && !st.manual;   // 没动过画面就不用复位
   wide.hidden = !st?.canFollow; wide.setAttribute('aria-pressed', String(!!st?.overview));
 }
 {
@@ -718,7 +729,9 @@ function overlay() {
       const text = `${view}|${!changedConditions}`; if (c.dataset.k !== text) { c.dataset.k = text; c.innerHTML = `所求 ${q.focus?.label ? `${rich(q.focus.label)} = ` : ''}${answerHtml(a, q)}${S.samples && changedConditions ? '（示例）' : ''}`; } c.hidden = false;
       // 二维画面里找一个不压住物体和文字的空位，离所求物体越近越好
       const at = active() === stage2d ? stage2d.freeSpot(p[0] + 24, p[1] - 66, c.offsetWidth, c.offsetHeight) : null;
-      if (at) c.style.transform = `translate(${Math.round(at[0])}px, ${Math.round(at[1])}px)`; else place(c, p, 24, -66);
+      // 手机画面小：框太宽、或者找不到空位，就不放在画面上（结果在下面的卡片里），免得盖住物体
+      if (innerWidth <= 600 && (!at && active() === stage2d || c.offsetWidth > $('scene').clientWidth * .5)) { c.hidden = true; }
+      else if (at) c.style.transform = `translate(${Math.round(at[0])}px, ${Math.round(at[1])}px)`; else place(c, p, 24, -66);
     } else c.hidden = true;
   } else c.hidden = true;
   const r = $('readout');
@@ -779,8 +792,11 @@ $('play').onclick = toggle;
 ($('scrub') as HTMLInputElement).oninput = (e) => { if (!sim || waiting() || watching()) return; t = w0 + (+(e.target as HTMLInputElement).value / 1000) * (w1 - w0); playing = false; glide = null; syncStep(); draw(); };
 addEventListener('keydown', (e) => {
   if ((e.target as Element).closest('textarea,select,input[type=text]') || !$('pasteBox').hidden || !$('libBox').hidden) return;
+  // 拖着“改条件”的滑块、停在下拉和链接上时，按键归它们自己用；播放条除外
+  const el = e.target as HTMLElement;
+  if (e.defaultPrevented || el.id !== 'scrub' && el.closest('input[type=range],summary,a,[role=dialog]')) return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
-  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (sim || P?.unsupported) goStep(stepIdx + (e.code === 'ArrowLeft' ? -1 : 1)); }
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (el.id === 'scrub') e.preventDefault(); if (sim || P?.unsupported) goStep(stepIdx + (e.code === 'ArrowLeft' ? -1 : 1)); }
 });
 $('speedBtn').onclick = () => { const rates = [.5, 1, 2], names = ['慢', '中', '快']; const i = (rates.indexOf(speed) + 1) % rates.length; speed = rates[i]; $('speedBtn').textContent = names[i]; $('speedBtn').dataset.speed = String(speed); $('speedBtn').setAttribute('aria-label', `播放速度：${names[i]}，点击切换`); };
 document.querySelectorAll<HTMLButtonElement>('[data-alt]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.alt === 'real')); b.onclick = () => { real = b.dataset.alt === 'real'; document.querySelectorAll('[data-alt]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); showMode(); if (sim) { active().prepare(sim, w0, w1); draw(); } }; });
@@ -860,14 +876,16 @@ function buildTry() {
   $('tryBtn').hidden = !items.length || !!baseP?.unsupported;
   for (const [k, v] of items) {
     const row = document.createElement('label'); row.className = 'try-row';
-    const step = Number((v[0] / 20).toPrecision(2));
+    const step = v[0] / 20;   // 原值正好落在一格上
     row.innerHTML = `<span>${nameTex(k)}</span><b>${v[0]} ${h(v[1])}</b><small class="muted">原 ${v[0]} ${h(v[1])}</small><input type="range" min="${v[0] * .25}" max="${v[0] * 2}" step="${step}" value="${v[0]}" data-k="${h(k)}" aria-label="${h(k)}" />`;
     const input = row.querySelector('input')!, out = row.querySelector('b')!; input.disabled = !!S.pending;
-    input.oninput = () => { out.textContent = `${input.value} ${v[1]}`; scheduleTry(); };
+    input.oninput = () => { out.textContent = `${tryValue(input, v[0])} ${v[1]}`; scheduleTry(); };
     input.onchange = () => { clearTimeout(tryTimer); tryTimer = 0; requestTry(); };
     box.append(row);
   }
 }
+/** 滑块现在代表的数：没动过（或拖回原处）就是原值，其余取 3 位有效数字；显示的和拿去算的是同一个数 */
+const tryValue = (input: HTMLInputElement, origin: number) => { const x = +input.value; return Math.abs(x - origin) < origin * .01 ? origin : +x.toPrecision(3); };
 /** 和实际改条件相同的输入：重新计算结论，保留符号题的示例性质。 */
 function canRecalculate(q: Ask) { return !!q.expr && (!q.option || !!q.option.claim); }
 function tryProblem(problem: Problem) {
@@ -912,7 +930,7 @@ function requestTry() {
 async function applyTry() {
   if (!baseP) return;
   const next = tryProblem(baseP), generation = tryGeneration;
-  document.querySelectorAll<HTMLInputElement>('#tryPanel input').forEach((i) => { (next.params![i.dataset.k!] as unknown[])[0] = +i.value; });
+  document.querySelectorAll<HTMLInputElement>('#tryPanel input').forEach((i) => { const p = next.params![i.dataset.k!] as [number]; p[0] = tryValue(i, p[0]); });
   if (JSON.stringify(next.params) === JSON.stringify(P.params) && changedConditions) return;
   $('tryReset').hidden = false; $('tryMsg').textContent = '';
   tryRunning = true; tryLast = performance.now();
@@ -1197,9 +1215,13 @@ document.addEventListener('pointerdown', (e) => { if (!$('switch').contains(e.ta
 async function openEntry(e: Entry, value: string) {
   if (e.P) return run(e.P, titleOf(e));
   let P: Problem;
+  const before = solvedFor; solvedFor = undefined; ++reqId; playing = false; document.body.dataset.state = 'busy';   // 上一题没算完的结果作废
+  clearTimeout(loadTimer);
+  loadTimer = window.setTimeout(() => { if (current !== value) return; const box = $('sceneLoading'); box.hidden = false; box.classList.remove('failed', 'static'); box.querySelector('strong')!.textContent = `正在打开“${titleOf(e)}”`; box.querySelector('span:last-child')!.textContent = '正在下载题目'; }, 180);
   try { P = await loadEntry(e); }
   catch {
     if (current !== value) return;
+    clearTimeout(loadTimer); solvedFor = before;
     const box = $('sceneLoading'); box.hidden = false; box.classList.add('failed'); box.classList.remove('static');
     box.querySelector('strong')!.textContent = '题目文件没有加载成功'; box.querySelector('span:last-child')!.textContent = '可能是网络断了，刷新页面再试一次';
     document.body.dataset.state = 'ready'; return;
@@ -1285,10 +1307,13 @@ function showPaste(id?: string) {
   const m = savedEditing();
   showImage(m ? m.image : draft.image); ($('pasteText') as HTMLTextAreaElement).value = m ? '' : draft.text;
   ($('pasteText') as HTMLTextAreaElement).placeholder = m ? '把 AI 的新回复贴在这里，替换原来的内容' : '在这里粘贴 AI 的回复';
-  $('pasteTitle').textContent = id ? '粘贴这道题的新回复' : '放一道题进来';
+  // 从放题页来的：提示词已经复制过了，只留粘贴这一步，别的收起来
+  $('pasteBox').classList.toggle('reply-only', fromPut && !id);
+  $('pasteTitle').textContent = id ? '粘贴这道题的新回复' : fromPut ? '粘贴 AI 的回复' : '放一道题进来';
   $('pasteBox').hidden = false; $('copyPrompt').textContent = '复制提示词'; renderPasteIssue();
-  if (id) ($('pasteText') as HTMLTextAreaElement).focus(); else { $('pasteBody').scrollTop = 0; $('pasteClose').focus({ preventScroll: true }); }
+  if (id || fromPut) ($('pasteText') as HTMLTextAreaElement).focus({ preventScroll: true }); else { $('pasteBody').scrollTop = 0; $('pasteClose').focus({ preventScroll: true }); }
 }
+$('pasteMore').onclick = () => { $('pasteBox').classList.remove('reply-only'); $('pasteBody').scrollTop = 0; };
 $('pasteNew').onclick = () => { draft = { attempts: 0, text: '' }; draftSerial++; copied = undefined; showPaste(); };
 $('copyRepair').onclick = () => copy(activeRepair);
 $('replaceReply').onclick = () => { const m = mine.find((m) => `m:${m.id}` === current); if (m) showPaste(m.id); };

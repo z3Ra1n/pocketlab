@@ -292,7 +292,9 @@ function setWay(one: boolean) {
   drawShots(); updateReady(); autoGrow();
 }
 $('waySplit').onclick = () => setWay(false); $('wayOne').onclick = () => setWay(true); $('wayHintBtn').onclick = () => setWay(true);
-for (const r of ['Q', 'A']) $(`inImg${r}`).onclick = () => { $(`inImg${r}`).setAttribute('aria-pressed', String(!pressed(`inImg${r}`))); updateReady(); };
+/** 题目文字填了就默认没有截图（免得提示词里写着“见附上的截图”，AI 反过来要图）；自己点过按钮的不动 */
+let shotTouched = false;
+for (const r of ['Q', 'A']) $(`inImg${r}`).onclick = () => { $(`inImg${r}`).setAttribute('aria-pressed', String(!pressed(`inImg${r}`))); shotTouched = true; updateReady(); };
 /** 输入框跟着内容长高 */
 function autoGrow() { for (const t of [tq, ta]) { t.style.height = 'auto'; t.style.height = `${Math.min(Math.max(t.scrollHeight, 60), 320)}px`; } }
 const ADD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5"/></svg>';
@@ -317,11 +319,12 @@ function filled() {
 }
 const agentSay = () => `按 AGENTS.md 的流程，把这道题做成动画，放进“我的题目”文件夹。\n${filled().body}`;
 const chatSay = () => `${(prompts as Record<string, string>)[topicNow()] ?? ''}\n${filled().body}`;
-function resetCopy() { $('cCopy').querySelector('span')!.textContent = '复制提示词'; $('aCopy').querySelector('span')!.textContent = '复制给 AI 工具'; $('cCopy').classList.remove('done'); $('aCopy').classList.remove('done'); }
+function resetCopy() { $('cCopy').classList.replace('ghost', 'red'); $('cPaste').classList.replace('red', 'ghost'); $('cPaste').textContent = '粘贴回复'; $('cCopy').querySelector('span')!.textContent = '复制提示词'; $('aCopy').querySelector('span')!.textContent = '复制给 AI 工具'; $('cCopy').classList.remove('done'); $('aCopy').classList.remove('done'); }
 async function copyOut(btn: string, text: string, okMsg: string) {
   const ok = await copyText(text);
-  $(btn).querySelector('span')!.textContent = ok ? '已复制' : '再点一次'; $(btn).classList.toggle('done', ok);
-  if (ok) toast(filled().hasAns ? okMsg : `${okMsg}（没填答案，准确率会低一些）`); else toast('浏览器没让复制，请再点一次', 'err');
+  $(btn).querySelector('span')!.textContent = ok ? '已复制' : '复制提示词'; $(btn).classList.toggle('done', ok);
+  if (ok && btn === 'cCopy') { $('cCopy').classList.replace('red', 'ghost'); $('cPaste').classList.replace('ghost', 'red'); $('cPaste').textContent = '拿到回复了，去粘贴'; }   // 下一步该按的按钮换成主按钮
+  if (ok) toast(filled().hasAns ? okMsg : `${okMsg}（没填答案，准确率会低一些）`); else toast('浏览器没让自动复制，请手动复制', 'err');
 }
 $('aCopy').onclick = () => copyOut('aCopy', agentSay(), '已复制，发给 AI 编程工具，有截图记得附上');
 $('cCopy').onclick = (e) => {
@@ -374,7 +377,7 @@ function updateReady() {
   $('wayHint').hidden = together || hasA || !/(参考|标准|官方)?答案\s*[】：:]|【\s*(答案|解析|详解|解答)\s*】/.test(tq.value);
   resetCopy();
 }
-for (const t of [tq, ta]) t.addEventListener('input', () => { autoGrow(); updateReady(); });
+for (const t of [tq, ta]) t.addEventListener('input', () => { autoGrow(); if (!shotTouched) $('inImgQ').setAttribute('aria-pressed', String(!tq.value.trim())); updateReady(); });
 pOnly.addEventListener('input', resetCopy);
 $('putForm').onsubmit = async (e) => {
   e.preventDefault(); if (!apiMode()) return; const btn = $<HTMLButtonElement>('putBtn'); $('putErr').textContent = '';
@@ -431,14 +434,17 @@ async function showJob(id?: string) {
 // ---------- 我的题目 ----------
 /** 播放器里“粘贴回复”放进来的题，存在这个浏览器的 IndexedDB（与 player/cache.ts 同一个库，打开方式要一致） */
 type LocalMine = { id: string; name: string; image?: string; time: number; problem?: { topic?: string; unsupported?: string } };
+let mineUnread = false;
 function localMine(): Promise<LocalMine[]> {
-  return new Promise((resolve) => {
+  mineUnread = false;
+  return new Promise((done) => {
+    const resolve = (x: LocalMine[] | null) => { mineUnread = !x; done(x ?? []); };
     try {
       const r = indexedDB.open('nanti', 1);
       r.onupgradeneeded = () => { r.result.createObjectStore('solved'); r.result.createObjectStore('mine', { keyPath: 'id' }); };
-      r.onerror = r.onblocked = () => resolve([]);
-      r.onsuccess = () => { try { const q = r.result.transaction('mine', 'readonly').objectStore('mine').getAll(); q.onsuccess = () => resolve((q.result as LocalMine[]).filter((m) => !m.id.startsWith('job-') && !m.id.startsWith('local-'))); q.onerror = () => resolve([]); } catch { resolve([]); } };
-    } catch { resolve([]); }
+      r.onerror = r.onblocked = () => resolve(null);
+      r.onsuccess = () => { try { const q = r.result.transaction('mine', 'readonly').objectStore('mine').getAll(); q.onsuccess = () => resolve((q.result as LocalMine[]).filter((m) => !m.id.startsWith('job-') && !m.id.startsWith('local-'))); q.onerror = () => resolve(null); } catch { resolve(null); } };
+    } catch { resolve(null); }
   });
 }
 /** 我的题目：服务端生成的题 + 播放器里粘贴进来的题，合成一份列表 */
@@ -466,6 +472,7 @@ async function showMine() {
         img: a.hasImage ? `api/local/${encodeURIComponent(a.id)}/image` : undefined, href: `play.html?local=${encodeURIComponent(a.id)}` }; }),
     ...local.map((m): MineRow => ({ id: m.id, kind: 'local', title: m.name || '我放进来的题', topic: m.problem?.topic ?? '', time: m.time, src: '粘贴回复', st: m.problem?.unsupported ? 'part' : 'ok', label: m.problem?.unsupported ? '只有讲解' : '可以播放', img: m.image, href: `play.html?mine=${encodeURIComponent(m.id)}` })),
   ].sort((x, y) => y.time - x.time);
+  if (!mineRows.length && mineUnread) { box.innerHTML = '<div class="card empty-state"><b>暂时读不出这个浏览器里的题</b><span>可能开着无痕窗口，或者浏览器关了网站存储。已经放过的题不一定丢了：关掉这个网站的其他标签页，刷新再看。</span></div>'; $('mineTabs').innerHTML = ''; return; }
   if (!mineRows.length && err.includes('没有启动')) { box.innerHTML = `<div class="card empty">${esc(err)}</div>`; $('mineTabs').innerHTML = ''; return; }
   renderMine();
   if (jobs.some((j) => j.state === 'queued' || j.state === 'running')) pollTimer = window.setTimeout(() => { if (location.hash === '#/mine') void showMine(); }, 5000);
@@ -558,10 +565,16 @@ let libDrawn = false;
 const paperShelf = (xs: Cat[]) => byYear([...new Set(xs.map((c) => c.group))], (g) => yearOfGroup(g)).map((y) => `<div class="lib-group"><h2>${esc(y.label)}<small>${y.items.length} 套</small></h2><div class="paper-grid">${y.items.map((g) => { const qs = xs.filter((c) => c.group === g);
   return `<button class="card paper-tile" data-src="${esc(g)}"><b>${esc(g.slice(5).replace(/^20\d\d\s*/, ''))}</b><span>${qs.length} 题 · ${qs.reduce((k, c) => k + c.asks, 0)} 问</span></button>`; }).join('')}</div></div>`).join('');
 const yearOfGroup = (g: string) => { const m = g.match(/20\d\d/); return m ? +m[0] : undefined; };
+/** 搜索词拆成几段，每段都要有；“2025山东17”“山东2025第17题”和“2025 山东 17”一样。数字要整个对上，不能拿 17 去碰 2017 */
+function matcher(q: string): (text: string) => boolean {
+  const parts = q.replace(/第\s*(\d+)\s*题/g, ' $1 ').replace(/(\d)\s*年/g, '$1 ').replace(/([\u4e00-\u9fa5]{2,})卷/g, '$1 ').match(/\d+|[a-z]+|[^\da-z\s\/·,，、.()（）-]+/g) ?? [];
+  const tests = parts.map((p) => /^\d+$/.test(p) ? new RegExp(`(^|\\D)0*${+p}(?!\\d)`) : p);
+  return (text) => text.includes(q) || tests.length > 0 && tests.every((t) => typeof t === 'string' ? text.includes(t) : t.test(text));
+}
 function renderLibrary() {
-  const all = catalog ?? [], q = lib.q.trim().toLowerCase();
+  const all = catalog ?? [], q = lib.q.trim().toLowerCase(), hits = matcher(q);
   const pass = (c: Cat, skip?: 'sec' | 'src' | 'year') => (skip === 'sec' || lib.sec === '全部' || secOf(c) === lib.sec) && (skip === 'src' || lib.src === '全部' || c.group === lib.src || lib.src === '整卷' && c.group.startsWith('试卷'))
-    && (skip === 'year' || !lib.year || c.year === lib.year) && (!q || `${c.title} ${c.topic} ${secOf(c)} ${c.group} ${c.key} ${c.type ?? ''}`.toLowerCase().includes(q));
+    && (skip === 'year' || !lib.year || c.year === lib.year) && (!q || hits(`${c.title} ${c.topic} ${secOf(c)} ${c.group} ${c.key} ${c.type ?? ''}`.toLowerCase()));
   // 板块栏：数字是在其他筛选条件下这个板块有几道
   const secs = SECS.map((x) => x[0]).filter((n) => all.some((c) => secOf(c) === n));
   $('libSecs').innerHTML = ['全部', ...secs].map((n) => { const k = all.filter((c) => (n === '全部' || secOf(c) === n) && pass(c, 'sec')).length;
@@ -571,8 +584,8 @@ function renderLibrary() {
   const paperNames = [...new Set(all.map((c) => c.group).filter((g) => g.startsWith('试卷')))], srcs = ['全部', '整卷', '真题', '知识点示例'].filter((g) => g !== '整卷' || paperNames.length);
   const years = [...new Set(all.map((c) => c.year).filter((y): y is number => !!y))].sort((x, y) => y - x);
   const filtered = lib.sec !== '全部' || lib.src !== '全部' || !!lib.year || !!q;
-  $('libChips').innerHTML = `<span class="lab">来源</span>${srcs.map((g) => `<button data-src="${esc(g)}" aria-pressed="${g === lib.src || g === '整卷' && lib.src.startsWith('试卷')}">${esc(g === '全部' ? '全部' : srcLabel(g))}${g === '整卷' ? ` <small>${paperNames.length}</small>` : ''}</button>`).join('')}
-    <span class="sep"></span><span class="lab">年份</span>${years.map((y) => `<button data-year="${y}" aria-pressed="${y === lib.year}">${y}</button>`).join('')}
+  $('libChips').innerHTML = `<span class="grp"><span class="lab">来源</span>${srcs.map((g) => `<button data-src="${esc(g)}" aria-pressed="${g === lib.src || g === '整卷' && lib.src.startsWith('试卷')}">${esc(g === '全部' ? '全部' : srcLabel(g))}${g === '整卷' ? ` <small>${paperNames.length}</small>` : ''}</button>`).join('')}</span>
+    <span class="sep"></span><span class="grp"><span class="lab">年份</span>${years.map((y) => `<button data-year="${y}" aria-pressed="${y === lib.year}">${y}</button>`).join('')}</span>
     ${filtered ? '<button class="clear" id="libClear">清除筛选</button>' : ''}`;
   $('libChips').querySelectorAll<HTMLButtonElement>('button[data-src]').forEach((b) => { b.onclick = () => { lib.src = b.dataset.src!; syncLibUrl(); renderLibrary(); }; });
   $('libChips').querySelectorAll<HTMLButtonElement>('button[data-year]').forEach((b) => { b.onclick = () => { const y = +b.dataset.year!; lib.year = lib.year === y ? 0 : y; syncLibUrl(); renderLibrary(); }; });
@@ -667,10 +680,11 @@ function draw(cv: HTMLCanvasElement, t: number) {
   c.textAlign = 'left'; c.fillStyle = soft; c.font = '13px -apple-system, PingFang SC, sans-serif'; c.fillText(st.ph === 1 ? '沿斜面加速下滑' : st.ph === 2 ? '在水平面上减速' : '停下', 18, 26);
 }
 const t0 = performance.now();
-let qaShown = -1;
+let qaShown = -1; const still = matchMedia('(prefers-reduced-motion: reduce)');
 (function loop() {
   if ($('p-home').classList.contains('on')) {
-    const t = (performance.now() - t0) / 1000;
+    // 系统开了“减少动态效果”：停在滑到水平面上的那一刻，不循环
+    const t = still.matches ? t1 + t2 / 2 : (performance.now() - t0) / 1000;
     document.querySelectorAll<HTMLCanvasElement>('canvas.demo').forEach((cv) => draw(cv, t));
     const ph = stateAt(t % T).ph, k = ph === 1 ? 0 : ph === 2 ? 1 : 2;   // 已经算出几问
     if (k !== qaShown) { qaShown = k; document.querySelectorAll<HTMLElement>('#demoQa .qa-row').forEach((r, i) => { r.dataset.state = i < k ? 'done' : i === k ? 'now' : ''; }); }

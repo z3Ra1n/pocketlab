@@ -301,6 +301,7 @@ export class Scene2D {
     this.settling = true; for (let i = 0; i < 12; i++) { const k = this.k; this.fit(); if (Math.abs(this.k - k) < this.k * .002) break; } this.settling = false; full = this.limitArrows(this.bounds(), W, H);
     const k0 = Math.min(W / Math.max(full.x1 - full.x0, 1e-30), H / Math.max(full.y1 - full.y0, 1e-30)), q = sim.geo.bodies.find((x) => x.id === id);
     const at0 = this.snaps.find((s) => s.bodies[id])?.bodies[id]; if (!q || !at0) return null;
+    if (this.snaps.filter((s) => !s.bodies[id]).length > this.snaps.length * .2) return null;   // 后来才出现的物体（爆炸、分裂出来的）：它还没有时镜头对着它，画面就全空了
     let R = { x0: at0.x, x1: at0.x, y0: at0.y, y1: at0.y }, reach = 0;
     const asked = this.asked.filter((o) => o !== id && sim.geo.bodies.some((b) => b.id === o));
     for (const s of this.snaps) for (const o of [id, ...asked]) { const p = s.bodies[o]; if (!p) continue; if (o === id) reach = Math.max(reach, Math.hypot(p.x - at0.x, p.y - at0.y)); R = { x0: Math.min(R.x0, p.x), x1: Math.max(R.x1, p.x), y0: Math.min(R.y0, p.y), y1: Math.max(R.y1, p.y) }; }
@@ -579,7 +580,7 @@ export class Scene2D {
     this.k = this.ky = k2; this.ox = R.x + R.w / 2 - c[0] * k2; this.oy = R.y + R.h / 2 + c[1] * k2;
     const r = Math.min(Math.max(this.f0.body * k2 / 2, 8), 16, this.capPx(k2)); this.f = { ...this.f, body: r * 2 / k2, thick: Math.min(this.f0.thick, 10 / k2) }; this.labels = []; this.taken = [{ x:R.x, y:R.y+R.h-28, w:R.w, h:28 }]; this.lastSpot = new Map(); this.slides = new Map();
     g.save(); g.beginPath(); g.roundRect(R.x, R.y, R.w, R.h, 10); g.fillStyle = PAPER; g.fill(); g.clip();
-    if (this.qa) this.qa.inset = { ...R, z }; this.qaInset = true;
+    if (this.qa) this.qa.inset = { ...R, z }; this.qaInset = true; this.pointNames.clear();
     try { for (const q of sim.geo.surfaces) this.surface(q, s); if (this.flags.trail) this.trails(s); this.ropes(s); this.springs(s); sim.geo.bodies.forEach((q, i) => this.body(q.id, i, s)); this.flushLabels(); } finally { this.qaInset = false; g.restore(); Object.assign(this, { k: save.k, ky: save.ky, ox: save.ox, oy: save.oy, f: save.f, taken: save.taken, labels: save.labels, pointNames: save.names, lastSpot: save.lastSpot, slides: save.slides }); }
     g.strokeStyle = '#a3329a'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(R.x, R.y, R.w, R.h, 10); g.stroke();
     const txt = `放大 ${z >= 10 ? Math.round(z) : +z.toFixed(1)} 倍`; g.font = `600 13px ${CJK}`; const tw = g.measureText(txt).width; g.fillStyle = '#a3329a'; g.beginPath(); g.roundRect(R.x + 8, R.y + R.h - 24, tw + 12, 18, 9); g.fill(); g.fillStyle = INK; g.textAlign = 'left'; this.qaInset = true; try { g.fillText(txt, R.x + 14, R.y + R.h - 11); } finally { this.qaInset = false; }
@@ -718,7 +719,8 @@ export class Scene2D {
     const g = this.g;
     for (const n of this.sim!.notes ?? []) {
       if (n.line) { this.line(n.line, '#6f7a78', 1.3, n.dash === false ? [] : [6, 5]); if (n.text) this.letter(n.text, this.px(n.line[1][0]) + 6, this.py(n.line[1][1]) - 20); }
-      else if (n.at) { const x = this.px(n.at[0]), y = this.py(n.at[1]); g.fillStyle = INK; g.beginPath(); g.arc(x, y, 2.8, 0, 7); g.fill(); this.taken.push({ x: x - 3, y: y - 3, w: 6, h: 6 }); if (n.text) this.letter(n.text, x + 6, y - 21); }
+      else if (n.at && this.w < 520 && (n.text?.length ?? 0) > 8) continue;   // 手机上放不下整句话的标注，挤成一堆反而盖住图；题干和步骤里都有
+      else if (n.at) { const x = this.px(n.at[0]), y = this.py(n.at[1]); g.fillStyle = INK; g.beginPath(); g.arc(x, y, 2.8, 0, 7); g.fill(); this.taken.push({ x: x - 3, y: y - 3, w: 6, h: 6 }); if (n.text && /^[A-Z]['′]?$/.test(n.text)) this.pointNames.add(n.text); if (n.text) this.letter(n.text, x + 6, y - 21); }
     }
   }
   /** 高处的轨道画成落到地面的台体，和试卷上的平台一样 */
@@ -912,7 +914,8 @@ export class Scene2D {
     }
     for (const [name, p] of Object.entries(q.marks ?? {})) {
       const m = sh(p as V2); if (!this.onScreen(this.px(m[0]), this.py(m[1]))) continue; this.keyPoint(this.px(m[0]), this.py(m[1]));
-      this.pointNames.add(name); this.taken.push({ x: this.px(m[0]) - 3, y: this.py(m[1]) - 3, w: 6, h: 6 }); this.letter(name, this.px(m[0]) + 6, this.py(m[1]) + 3);
+      this.taken.push({ x: this.px(m[0]) - 3, y: this.py(m[1]) - 3, w: 6, h: 6 }); if (this.pointNames.has(name)) continue;   // 同一个点名只写一次
+      this.pointNames.add(name); this.letter(name, this.px(m[0]) + 6, this.py(m[1]) + 3);
     }
   }
   /** 点在画面里（画面外的点不写字母，免得字母被挤到边上、对不上位置） */
@@ -1170,7 +1173,9 @@ export class Scene2D {
       // 它标的东西在画面外（箭头的名字除外，箭头可能露出一截）：不写，免得被夹到画面边上、看成别的东西的名字
       if (!Number.isFinite(l.x + l.y)) continue;   // 位置算不出来的（NaN）不画，也不记进“上一帧的位置”，免得它一直跟着错
       if ((!l.tip || l.key.startsWith('p')) && l.w > 0 && Math.max(-l.x - l.w, l.x - this.w, -l.y - l.h, l.y - this.h) > 40) continue;
-      const at = l.near ? this.spotNear(l.x, l.y, l.w, l.h, key, l.optional, l.tip) : this.spot(l.x, l.y, l.w, l.h, key) as [number, number];
+      // 小画面：板面上的字找不到空位就不写，同样的字最多写三处（几十个“全反射”叠在一起谁也看不清）
+      const small = this.w < 520 && /^[pa]/.test(key); if (small && +key.slice(key.lastIndexOf('#') + 1) > 2) continue;
+      const at = l.near ? this.spotNear(l.x, l.y, l.w, l.h, key, l.optional || small, l.tip) : this.spot(l.x, l.y, l.w, l.h, key) as [number, number];
       if (!at) continue;
       const [left, top] = this.slide(key, l.tip ?? [l.x, l.y], [at[0], at[1]]);
       // 不再画虚线引线：同向的力共用一条线后标签少了，引线反而让画面乱
@@ -1187,9 +1192,12 @@ export class Scene2D {
     const priorDistance=tip&&previous?Math.hypot(Math.max(previous.x-w/2-tip[0],0,tip[0]-previous.x-w/2),Math.max(previous.y-h/2-tip[1],0,tip[1]-previous.y-h/2)):0;
     const previousFree=previous&&(!tip||priorDistance<=42)&&previous.x-w/2>=4&&previous.x+w/2<=this.w-4&&previous.y-h/2>=4&&previous.y+h/2<=this.h-4&&!obstacles.some((o)=>overlaps(previous,o,1));
     const at=previousFree?previous:placeStableLabel(preferred,obstacles,this.w,this.h,previous,tip)??placeLabel(tip?preferred:previous??preferred,obstacles,this.w,this.h,tip);
+    // 离箭头尖太远的名字会被当成别的东西的名字：宁可不写
+    const far=(left:number,top:number)=>!!tip&&Math.hypot(Math.max(left-tip[0],0,tip[0]-left-w),Math.max(top-tip[1],0,tip[1]-top-h))>80;
+    if(at&&far(at.x-w/2,at.y-h/2)){if(this.qa)this.qa.dropped++;return null;}
     if(at){const left=at.x-w/2,top=at.y-h/2;this.taken.push({x:left,y:top,w,h});if(key)this.lastSpot.set(key,[left-x,top-y]);return [left,top];}
     if(optional){if(this.qa)this.qa.dropped++;return null;}
-    const fallback=this.spot(x,y,w,h,key ?? '') as [number,number];if(key)this.lastSpot.set(key,[fallback[0]-x,fallback[1]-y]);return fallback;
+    const fallback=this.spot(x,y,w,h,key ?? '') as [number,number];if(far(fallback[0],fallback[1])){if(this.qa)this.qa.dropped++;return null;}if(key)this.lastSpot.set(key,[fallback[0]-x,fallback[1]-y]);return fallback;
   }
 
   /** 窄屏上箭头只写符号，数值看图像和读数 */

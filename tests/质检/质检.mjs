@@ -4,6 +4,7 @@
 //   node tests/质检/质检.mjs --mobile        手机尺寸
 //   node tests/质检/质检.mjs --variants 3    每道题再随机改 3 组数据
 //   node tests/质检/质检.mjs --only 5,12     只跑第 5、12 道
+//   node tests/质检/质检.mjs --part 1/4      分成 4 份只跑第 1 份（几份可以同时跑，结果各放各的文件夹）
 //   node tests/质检/质检.mjs --shots 12      最差的 12 处截图（默认 12）
 //   node tests/质检/质检.mjs --ego            用 ego 浏览器代替无界面 Chrome（网络保护 Guard 开着时自动用：Chrome 在保护里起不来）
 //   node tests/质检/质检.mjs --files 目录     改查外部 JSON：目录下各子文件夹里的 回复*.json（AI 实测回复），结果放 结果/外部-<目录名>/
@@ -20,10 +21,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const MOBILE = process.argv.includes('--mobile'), D3 = process.argv.includes('--3d');
 const VARIANTS = +arg('--variants', 0), SHOTS = +arg('--shots', 12), ONLY = arg('--only', '')?.split(',').filter(Boolean).map(Number);
-const FILES = arg('--files', '');
+const FILES = arg('--files', ''), PART = arg('--part', '')?.split('/').map(Number);
 const FRAMES = MOBILE ? 14 : 22, PORT = 9350 + Math.floor(Math.random() * 400);
 const SIZE = MOBILE ? { width: 390, height: 844, deviceScaleFactor: 2, mobile: true } : { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
-const OUT = join(HERE, '结果', FILES ? `外部-${FILES.replace(/\/+$/, '').split('/').pop()}${MOBILE ? '-手机' : ''}` : (MOBILE ? '手机' : '电脑') + (D3 ? '-立体' : '')); rmSync(join(OUT, '截图'), { recursive: true, force: true }); mkdirSync(join(OUT, '截图'), { recursive: true });
+const OUT = join(HERE, '结果', FILES ? `外部-${FILES.replace(/\/+$/, '').split('/').pop()}${MOBILE ? '-手机' : ''}` : (MOBILE ? '手机' : '电脑') + (D3 ? '-立体' : '') + (PART?.length === 2 ? `-${PART[0]}份` : '')); rmSync(join(OUT, '截图'), { recursive: true, force: true }); mkdirSync(join(OUT, '截图'), { recursive: true });
 
 // ================= 判断规则 =================
 function issue(cat, score, msg, t) { return { cat, score, msg, ...(t !== undefined ? { t } : {}) }; }
@@ -184,7 +185,8 @@ async function egoLink() {
   const server = createServer((q, r) => { let b = ''; q.on('data', (d) => b += d); q.on('end', () => { if (b && b !== 'null') link.onmessage?.({ data: b }); waiting = r; flush(); }); });
   server.keepAliveTimeout = 0; server.requestTimeout = 0; server.headersTimeout = 0; server.timeout = 0;
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); const port = server.address().port;
-  const code = `const list = (await listTaskSpaces()).find((s) => s.name === "难题画面质检"); const task = await taskSpace(list ? list.id : "难题画面质检"); let page = (await task.pages())[0] ?? await task.newPage(); let out = null;
+  const space = `难题画面质检${MOBILE ? "-手机" : ""}${D3 ? "-3d" : ""}${PART?.length === 2 ? `-${PART[0]}份` : ""}`;   // 同时跑的几份各用各的页面，共用会互相换题
+  const code = `const list = (await listTaskSpaces()).find((s) => s.name === "${space}"); const task = await taskSpace(list ? list.id : "${space}"); let page = (await task.pages())[0] ?? await task.newPage(); let out = null;
 await page.cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
 for (;;) { let c; try { c = JSON.parse(await (await fetch("http://127.0.0.1:${port}/", { method: "POST", body: JSON.stringify(out) })).text()); } catch { break; }
   if (c.method === "quit") break;
@@ -248,7 +250,7 @@ if (FILES) {
   }
 }
 const FROM = +arg('--from', 0);
-const idx = (FILES ? extra.map((_, i) => i) : ONLY?.length ? ONLY : list.map((_, i) => i)).filter((i) => i >= FROM);
+const idx = (FILES ? extra.map((_, i) => i) : ONLY?.length ? ONLY : list.map((_, i) => i)).filter((i, n) => i >= FROM && (PART?.length !== 2 || n % PART[1] === PART[0] - 1));
 const t0 = Date.now();
 for (const i of idx) {
   const meta = FILES ? extra[i] : list[i];

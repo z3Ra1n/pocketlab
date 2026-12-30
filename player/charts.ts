@@ -54,7 +54,18 @@ function frame(svg: Element, L: number, R: number, T: number, B: number, y0: num
 }
 const pad = (lo: number, hi: number): [number, number] => { if (hi - lo < 1e-12 * Math.max(1, Math.abs(hi))) return [Math.min(lo, 0), Math.max(hi, lo + 1)]; return [lo >= 0 && lo < hi * .3 ? 0 : lo, hi]; };
 
-function seriesOf(st: State, rng: Snapshot[]): { list: Series[]; yName: string; relPair?: [Series, Series] } {
+/** 来回走的直线运动：速度要带方向（正负、斜率、面积才读得对）。所有物体都沿同一条直线时给出正方向（有来有回才在轴上注明）；其余画速度大小 */
+function lineOf(sim: SimResult, rng: Snapshot[]): { x: number; y: number; name: string } | undefined {
+  const vs = rng.flatMap((s) => sim.geo.bodies.map((g) => s.bodies[g.id]).filter(Boolean).map((b) => [b.vx, b.vy])), top = Math.max(0, ...vs.map(([x, y]) => Math.hypot(x, y)));
+  if (!(top > 1e-9)) return undefined;
+  const far = vs.find(([x, y]) => Math.hypot(x, y) > top * .999)!; let x = far[0] / Math.hypot(...far as [number, number]), y = far[1] / Math.hypot(...far as [number, number]);
+  if (Math.abs(x) < 1e-6 ? y < 0 : x < 0) { x = -x; y = -y; }
+  if (vs.some(([a, b]) => Math.abs(a * y - b * x) > top * 1e-3)) return undefined;
+  const along = vs.map(([a, b]) => a * x + b * y), back = Math.min(...along) < -top * 1e-3, ahead = Math.max(...along) > top * 1e-3;
+  if (!back || !ahead) return { x: back ? -x : x, y: back ? -y : y, name: '' };   // 一直朝一个方向：就取这个方向为正
+  return { x, y, name: Math.abs(y) < 1e-3 ? '向右' : Math.abs(x) < 1e-3 ? '向上' : y > 0 ? '斜向右上' : '斜向右下' };
+}
+function seriesOf(st: State, rng: Snapshot[], line = st.sim.circuit ? undefined : lineOf(st.sim, rng)): { line?: ReturnType<typeof lineOf>; list: Series[]; yName: string; relPair?: [Series, Series] } {
   const { sim, P, view } = st, a = view >= 0 ? P.asks[view] : undefined;
   if (sim.circuit) {
     const useU = /U\(|电压|示数/.test(`${a?.expr ?? ''}${a?.text ?? ''}`) && !/I\(/.test(a?.expr ?? '');
@@ -62,10 +73,10 @@ function seriesOf(st: State, rng: Snapshot[]): { list: Series[]; yName: string; 
     return { yName: useU ? 'U / V' : 'I / A', list: pick.map((e, i) => ({ name: e.id, color: COLORS[i % COLORS.length], unit: useU ? 'V' : 'A', get: (s) => Math.abs(useU ? s.circuit?.U[e.id] ?? 0 : s.circuit?.I[e.id] ?? 0) })) };
   }
   const relId = /rel\(([^)]+)\)/.exec(a?.expr ?? '')?.[1].trim(), relHost = relId ? rng[0]?.bodies[relId]?.on ?? undefined : undefined, ang = relId ? rng[0]?.bodies[relId]?.ang ?? 0 : 0;
-  const speed = (s: Snapshot, id: string) => relId ? s.bodies[id].vx * Math.cos(ang) + s.bodies[id].vy * Math.sin(ang) : Math.hypot(s.bodies[id].vx, s.bodies[id].vy);
+  const speed = (s: Snapshot, id: string) => relId ? s.bodies[id].vx * Math.cos(ang) + s.bodies[id].vy * Math.sin(ang) : line ? s.bodies[id].vx * line.x + s.bodies[id].vy * line.y : Math.hypot(s.bodies[id].vx, s.bodies[id].vy);
   const list: Series[] = sim.geo.bodies.map((g, i) => ({ name: g.id, color: COLORS[i % COLORS.length], unit: 'm/s', get: (s: Snapshot) => s.bodies[g.id] ? speed(s, g.id) : 0 })).filter((q) => rng.some((s) => Math.abs(q.get(s)) > 1e-6) || q.name === relId || q.name === relHost).slice(0, 6);
   const up = list.find((q) => q.name === relId), dn = list.find((q) => q.name === relHost);
-  return { list, yName: 'v / (m/s)', relPair: up && dn ? [up, dn] : undefined };
+  return { list, line, yName: relId ? 'v / (m/s)' : line ? line.name ? `v / (m/s)，${line.name}为正` : 'v / (m/s)' : '速度大小 v / (m/s)', relPair: up && dn ? [up, dn] : undefined };
 }
 const wantsEnergy = (st: State) => { if (st.view < 0 || st.sim.circuit) return false; const a = st.P.asks[st.view]; return /Q\(|KE\(|PE\(|Ep\(/.test(a.expr ?? '') || /生热|内能|机械能|动能|势能/.test(a.text ?? ''); };
 
@@ -84,9 +95,9 @@ export function drawChart(snap: Snapshot, st: State) {
   const rng = chartSnapshots(st.sim, st.w0, st.w1), save = (update: (s: Snapshot, t: number) => void) => { cache = { key, update }; update(snap, st.t); };
   if (st.mode === 'waiting') { frame(svg, L, R, 24, height - 12, 0, 1, wantsEnergy(st) ? 'E / J' : seriesOf(st, rng).yName, true); save(() => {}); return; }
   if (wantsEnergy(st)) { energy(svg, st, rng, width, height, save); return; }
-  const { list, yName, relPair } = seriesOf(st, rng), T = 24, B = height - 12, vals = rng.flatMap((s) => list.map((q) => q.get(s))), [y0, y1] = pad(Math.min(0, ...vals), Math.max(...vals, 1e-9));
+  const { list, yName, relPair, line } = seriesOf(st, rng), T = 24, B = height - 12, vals = rng.flatMap((s) => list.map((q) => q.get(s))), [y0, y1] = pad(Math.min(0, ...vals), Math.max(...vals, 1e-9));
   const baseRng = st.baseSim ? chartSnapshots(st.baseSim, st.w0, st.w1) : [];
-  const baseList = st.baseSim ? seriesOf({ ...st, sim: st.baseSim }, baseRng).list : [];
+  const baseList = st.baseSim ? seriesOf({ ...st, sim: st.baseSim }, baseRng, line).list : [];
   const baseVals = baseRng.flatMap((s) => baseList.map((q) => q.get(s)));
   const Y = frame(svg, L, R, T, B, Math.min(y0, ...baseVals), Math.max(y1, ...baseVals), yName, st.letters), X = (t: number) => L + (t - st.w0) / (st.w1 - st.w0 || 1) * (R - L);
   phaseBands(svg, st.phases, X, L, R, T, B);

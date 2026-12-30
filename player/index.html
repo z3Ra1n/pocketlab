@@ -21,7 +21,7 @@
   <span class="grow"></span>
   <button class="theme" id="themeBtn"></button>
   <a class="nl only-local" href="#/settings" id="setLink">设置</a>
-  <a class="nl" href="https://github.com/z3Ra1n/pocketlab" target="_blank" rel="noopener">GitHub</a>
+  <a class="nl gh" href="https://github.com/z3Ra1n/pocketlab" target="_blank" rel="noopener">GitHub</a>
   <i class="nav-ind" id="navInd" aria-hidden="true"></i>
 </nav>
 
@@ -34,18 +34,18 @@
         <h1>把压轴题<br><em>一问一问</em>放出来看。</h1>
         <p class="lead">压轴题难，常常难在脑子里放不出那个过程：小球什么时候离开轨道，木板和物块什么时候共速，粒子在两个磁场里怎么绕。<br>在这里，每道题按小问动起来。能模拟的，物理引擎独立算一遍再和答案比；算不了的，直接标明。</p>
         <div class="ctas only-local"><a class="btn red" href="#/put">放一道题</a><a class="btn ghost" href="#/library">先看题库 <span class="arr">→</span></a></div>
-        <div class="ctas only-web"><a class="btn red" href="#/library">看题库</a><a class="btn ghost" href="#/put">放一道自己的题 <span class="arr">→</span></a></div>
+        <div class="ctas only-web"><a class="btn red" href="play.html?lib=2024-浙江1月-20">打开一道题试试</a><a class="btn ghost" href="#/library">看题库 <span class="arr">→</span></a></div>
         <div class="note only-local">源码公开 · 非商用免费 · 接你自己的 AI 接口 · 题目和 API key 只存在你的电脑上</div>
         <div class="note only-web">源码公开 · 非商用免费 · 不用注册 · 放进来的题只存在这个浏览器里，不上传</div>
       </div>
       <figure class="stage-wrap">
-        <div class="stage"><canvas class="demo"></canvas>
+        <a class="stage" href="play.html?lib=2024-浙江1月-20" aria-label="打开一道真题试试"><canvas class="demo" role="img" aria-label="示意动画：物块沿斜面加速滑下，到水平面后减速停下"></canvas>
           <div class="qa" id="demoQa">
             <div class="qa-row" data-q="1"><span class="qn">第 1 问</span><span class="qt">滑到斜面底端时的速度</span><span class="qv"><i class="k">v</i> = 4.90 m/s</span><span class="badge ok">引擎核验</span></div>
             <div class="qa-row" data-q="2"><span class="qn">第 2 问</span><span class="qt">在水平面上滑行的距离</span><span class="qv"><i class="k">x</i> = 3.00 m</span><span class="badge ok">引擎核验</span></div>
           </div>
-        </div>
-        <figcaption>示意动画。题库里的题都这样按小问播放：播到哪一问，就显示哪一问的结果和核验状态。</figcaption>
+        </a>
+        <figcaption>示意动画，点它打开一道真题。题库里的题都这样按小问播放：播到哪一问，就显示哪一问的结果和核验状态。</figcaption>
       </figure>
     </div>
 
@@ -53,14 +53,8 @@
     <div class="stats rv" id="stats"></div>
 
     <div class="block rv">
-      <div class="block-head"><span class="kick">01</span><h2>怎么用</h2><span>三步，不用自己写任何格式</span></div>
-      <ol class="flow">
-        <li class="only-local"><span class="no">01</span><h3>拍题</h3><p>放上题目截图，贴上官方答案，板块自动认。</p></li>
-        <li class="only-web"><span class="no">01</span><h3>问 AI</h3><p>复制提示词，连同题目截图和官方答案，发给你常用的聊天 AI，免费的也行。</p></li>
-        <li class="only-local"><span class="no">02</span><h3>建模和核验</h3><p>AI 写出场景和解题步骤，物理引擎按题目条件独立算一遍，和答案、步骤里的数逐个比；没对上自动让 AI 改，最多 3 次。</p></li>
-        <li class="only-web"><span class="no">02</span><h3>贴回来核验</h3><p>把 AI 的整段回复贴回来，物理引擎按题目条件独立算一遍，和答案、步骤里的数逐个比；没对上会写好一段修改提示，发回给 AI 就行。</p></li>
-        <li><span class="no">03</span><h3>一问一问看</h3><p>按小问播放：速度、受力标在物体旁边，关键时刻停下来讲，每个结论标出核验状态。</p></li>
-      </ol>
+      <div class="block-head"><span class="kick">01</span><h2>先看这几道</h2><span>点开就能逐问播放</span></div>
+      <div class="bento" id="examples"></div>
     </div>
 
     <div class="block rv">
@@ -69,8 +63,14 @@
     </div>
 
     <div class="block rv">
-      <div class="block-head"><span class="kick">03</span><h2>先看这几道</h2><span>点开就能逐问播放</span></div>
-      <div class="bento" id="examples"></div>
+      <div class="block-head"><span class="kick">03</span><h2>放自己的题</h2><span>手头的题不在题库里？三步做成动画</span></div>
+      <ol class="flow">
+        <li class="only-local"><span class="no">01</span><h3>拍题</h3><p>放上题目截图，贴上官方答案，板块自动认。</p></li>
+        <li class="only-web"><span class="no">01</span><h3>问 AI</h3><p>复制提示词，连同题目截图和官方答案，发给你常用的聊天 AI，免费的也行。</p></li>
+        <li class="only-local"><span class="no">02</span><h3>建模和核验</h3><p>AI 写出场景和解题步骤，物理引擎按题目条件独立算一遍，和答案、步骤里的数逐个比；没对上自动让 AI 改，最多 3 次。</p></li>
+        <li class="only-web"><span class="no">02</span><h3>贴回来核验</h3><p>把 AI 的整段回复贴回来，物理引擎按题目条件独立算一遍，和答案、步骤里的数逐个比；没对上会写好一段修改提示，发回给 AI 就行。</p></li>
+        <li><span class="no">03</span><h3>一问一问看</h3><p>按小问播放：速度、受力标在物体旁边，关键时刻停下来讲，每个结论标出核验状态。</p></li>
+      </ol>
     </div>
 
     <div class="foot"><div class="foot-brand"><b>口袋实验室</b><span>把高中物理压轴题一问一问放出来看 · 源码公开，非商用免费（CC BY-NC-SA 4.0）</span></div><span class="links"><a href="#/library">题库</a><a href="#/put">放题</a><a href="https://github.com/z3Ra1n/pocketlab" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/z3Ra1n/pocketlab/issues" target="_blank" rel="noopener">意见反馈</a></span></div>
@@ -154,9 +154,9 @@
         <span class="cm-chip state" id="ansHint"></span>
         <a class="cm-chip only-api" id="modelChip" href="#/settings?next=%23%2Fput" title="换模型"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.5M10 15v2.5M2.5 10H5M15 10h2.5M4.7 4.7l1.8 1.8M13.5 13.5l1.8 1.8M4.7 15.3l1.8-1.8M13.5 6.5l1.8-1.8"/></svg><b id="asideModel">–</b></a>
         <span class="grow"></span>
-        <a class="btn ghost only-copy" id="cPaste" href="play.html?paste=1">粘贴回复</a>
         <button type="submit" class="btn red only-api" id="putBtn">开始生成<svg viewBox="0 0 20 20"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9"/></svg></button>
         <button type="button" class="btn red only-copy" id="cCopy"><svg viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="9.5" height="10" rx="2"/><path d="M4 13V5a1.5 1.5 0 0 1 1.5-1.5H12"/></svg><span>复制提示词</span></button>
+        <a class="btn ghost only-copy" id="cPaste" href="play.html?paste=1">粘贴回复</a>
         <button type="button" class="btn red only-agent" id="aCopy"><svg viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="9.5" height="10" rx="2"/><path d="M4 13V5a1.5 1.5 0 0 1 1.5-1.5H12"/></svg><span>复制给 AI 工具</span></button>
       </div>
     </form>

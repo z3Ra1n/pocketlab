@@ -85,7 +85,11 @@ export type Piece = { text: string } | { tex: string };
 export function pieces(s: string): Piece[] {
   const out: Piece[] = [];
   const push = (x: Piece) => { const last = out.at(-1); if ('text' in x && last && 'text' in last) last.text += x.text; else out.push(x); };
-  for (const part of String(s ?? '').split(/(\$[^$\n]+\$)/)) {
+  for (const [i, whole] of String(s ?? '').split(/(\$[^$\n]+\$|_{3,})/).entries()) {
+    let part = whole;
+    if (i % 2 && part.startsWith('_')) { push({ text: part }); continue; }   // 填空的横线，不是下标
+    // 横线后面紧跟的是单位：排正体
+    if (i > 1 && /_$/.test(out.at(-1) && 'text' in out.at(-1)! ? (out.at(-1) as { text: string }).text : '')) { const u = /^\s*([A-Za-zμΩ℃°][A-Za-zμΩ·\/²³⁻¹0-9]*)/.exec(part); if (u && UNIT.test(u[1].replace(/⁻¹/g, ''))) { push({ tex: `\\,\\mathrm{${atoms(u[1])}}` }); part = part.slice(u[0].length); } }
     if (part.length > 2 && part.startsWith('$') && part.endsWith('$')) { out.push({ tex: part.slice(1, -1) }); continue; }
     let last = 0;
     // t上、F合 这类中文下标先换成占位，排进公式
