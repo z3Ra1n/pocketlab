@@ -696,7 +696,7 @@ a.primary { text-decoration:none; }
   .sw-cats { display:flex; gap:2px; overflow-x:auto; overflow-y:hidden; padding:8px; border-right:0; border-bottom:1px solid var(--line); } .sw-cats button { flex:none; width:auto; } .sw-cats button.gap { margin:0 0 0 13px; } .sw-cats button.gap::before { left:-7px; right:auto; top:9px; width:1px; height:16px; }
 }
 /* 品牌标：和首页同一个（斜面上一个小球） */
-.mark { display:inline-block; flex:none; width:28px; height:28px; background:url(./logo.svg) center/contain no-repeat; }
+.mark { display:inline-block; flex:none; width:32px; height:32px; border-radius:8px; background:url(./logo.jpg) center/cover no-repeat; }
 /* 跨页：首页的缩略图放大成播放器的画面，其余淡入淡出 */
 @view-transition { navigation:auto; }
 .stage { view-transition-name:shot; }

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="player/logo.svg" width="96" alt="口袋实验室的标志：信封里插着一张画着斜坡和小球的卡片，还有一朵雏菊">
+<img src="player/logo.jpg" width="120" alt="口袋实验室的标志：一只信封，插着卡片和一朵雏菊">
 
 # 口袋实验室
 

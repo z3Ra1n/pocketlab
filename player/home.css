@@ -20,7 +20,7 @@ button { font:inherit; color:inherit; cursor:pointer; }
 /* 网站公共部分 */
 .nav { display:flex; align-items:center; gap:22px; max-width:1180px; margin:0 auto; padding:18px 28px; }
 .logo { font-family:var(--serif); font-size:20px; letter-spacing:.04em; display:flex; align-items:center; gap:9px; }
-.logo i { width:26px; height:26px; flex:none; background:url(./logo.svg) center/contain no-repeat; display:inline-block; }
+.logo i { width:32px; height:32px; flex:none; border-radius:8px; background:url(./logo.jpg) center/cover no-repeat; display:inline-block; }
 .nav a { color:var(--soft); text-decoration:none; font-size:14px; } .nav a.cur { color:var(--ink); }
 .nav .grow { flex:1; }
 .btn { border:1px solid var(--btn-ring); background:var(--btn-bg); color:var(--btn-fg); border-radius:10px; padding:10px 18px; font-weight:500; }
