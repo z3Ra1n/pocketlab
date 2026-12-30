@@ -11,7 +11,9 @@ export function experiment(sp: ExperimentSpec, vars: Record<string, number>): La
   const T = num(sp.duration, vars, 6);
   if (sp.tape) {
     const d = sp.tape.d.map((x) => num(x, vars)), Ts = num(sp.tape.T, vars), xs = [0]; d.forEach((x) => xs.push(xs.at(-1)! + x));
-    const n = d.length, half = Math.floor(n / 2), a = (d.slice(n - half).reduce((p, q) => p + q, 0) - d.slice(0, half).reduce((p, q) => p + q, 0)) / (half * half * Ts * Ts), L = xs.at(-1)!;
+    const n = d.length, half = Math.floor(n / 2); if (n < 2 || !(Ts > 0)) throw new Error('纸带至少要两段间距 d，相邻计数点的时间间隔 T 要大于 0');
+    // 前 half 段和后 half 段隔着 n−half 段：段数是奇数时中间那段不用，间隔要跟着变
+    const a = (d.slice(n - half).reduce((p, q) => p + q, 0) - d.slice(0, half).reduce((p, q) => p + q, 0)) / (half * (n - half) * Ts * Ts), L = xs.at(-1)!;
     const frame = (t: number) => {
       const draw: Prim[] = [{ k: 'rect', x0: -L * .05, y0: -L * .06, x1: L * 1.05, y1: L * .06, fill: '#f3ead5', c: ink, w: 1.2 }], vals: Record<string, number> = { a, T: Ts }, show = Math.min(n, Math.floor(t / T * (n + 1)));
       xs.forEach((x, i) => { if (i <= show) draw.push({ k: 'circle', at: [x, 0], rp: 3.2, fill: ink }, { k: 'text', at: [x, -L * .06], s: String(i), c: soft, size: 12, dy: 16 }); });

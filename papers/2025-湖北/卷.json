@@ -1,0 +1,115 @@
+{
+ "name": "2025 湖北",
+ "title": "2025 年高考物理（湖北卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "PET 与 ¹⁸F 的 β⁺ 衰变",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "两行星绕同一恒星做圆周运动",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "绝热汽缸加热压缩，判断说法",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "通电圆线圈轴线上对称点的磁场叠加",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "双棒回路中变化磁场产生的电荷量",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "网球擦网与抛射角",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "碰撞、直线运动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "远距离输电电路的动态分析",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹簧、绳和杆",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "用 1/I–R 图像测干电池的电动势和内阻",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "游标卡尺与光电门测重力加速度",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三棱镜与平面镜",
+   "sec": "光学",
+   "state": "engine"
+  }
+ ]
+}

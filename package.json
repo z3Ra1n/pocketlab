@@ -1,17 +1,23 @@
 {
   "name": "nanti-dongqilai",
-  "private": true,
   "version": "0.1.0",
-  "description": "难题动起来：把高考物理压轴题交给 AI 建模成 JSON，本地引擎独立模拟、核对答案，按小问播放动画",
+  "description": "难题动起来：把高考物理压轴题交给 AI 建模成 JSON，本地物理引擎独立模拟、核对答案，按小问播放动画",
   "type": "module",
-  "engines": { "node": ">=22.6" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "dev": "vite --port 5191",
-    "build": "vite build",
-    "start": "node serve.mjs",
+    "dev": "node tools/dev.mjs",
+    "build": "node tools/求解.ts && node tools/catalog.ts && vite build",
+    "start": "node tools/start.mjs",
     "check": "node tools/check.ts",
-    "test": "node tests/run.ts",
-    "prompt": "node prompt/build.ts"
+    "拆卷": "node tools/拆卷.mjs",
+    "卷目录": "node tools/卷目录.ts",
+    "求解": "node tools/求解.ts",
+    "test": "node tests/全部.mjs",
+    "test:题库": "node tests/run.ts",
+    "prompt": "node prompt/build.ts",
+    "server": "node --disable-warning=ExperimentalWarning server/main.mjs"
   },
   "dependencies": {
     "katex": "^0.19.1",
@@ -19,5 +25,11 @@
   },
   "devDependencies": {
     "vite": "^8.3.5"
+  },
+  "homepage": "https://z3ra1n.github.io/nanti-dongqilai/",
+  "license": "CC-BY-NC-SA-4.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/z3Ra1n/nanti-dongqilai"
   }
 }

@@ -1,0 +1,152 @@
+{
+ "name": "2024 全国理综 物理",
+ "title": "2024 年高考理综（全国卷）物理部分",
+ "about": "题号是物理部分的顺序号：第 1 题是理综卷的第 14 题，依此类推。",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "物块—砝码盘的 a–m 图像",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "嫦娥六号月球样品",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "小环沿固定大圆环下滑，作用力大小的变化",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "两点电荷的等势线",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "多选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想变压器副线圈与滑动变阻器",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "多选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "蹦床运动员的 F-t 图",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "线框在磁场中上升的 v-t 图像",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "实验",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电梯里的超重与失重",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "实验",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电阻型氧气传感器定标",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "计算",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "救护车鸣笛",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "计算",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "恒力拉动导体棒，开关切换后电容充电",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "选考",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "倒立试管与饱和气压",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "汽缸活塞与卡销",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "选考",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "机械波：波形与质点振动",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "四分之一圆柱中的折射与全反射",
+   "sec": "光学",
+   "state": "engine"
+  }
+ ]
+}

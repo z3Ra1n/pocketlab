@@ -1,0 +1,143 @@
+{
+ "name": "2025 广东",
+ "title": "2025 年普通高中学业水平选择性考试（广东卷）物理",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "按引擎新能力改写",
+   "topic": "振动与波：共振与多普勒",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词盲做",
+   "topic": "交流输电",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词盲做",
+   "topic": "光电效应",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词盲做",
+   "topic": "几何光学",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词盲做",
+   "topic": "万有引力",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词盲做",
+   "topic": "同步加速器",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词盲做",
+   "topic": "碰撞与 v-t 图",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词盲做",
+   "topic": "水平圆周运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词盲做",
+   "topic": "电磁称重与感应",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词盲做",
+   "topic": "平衡与冲量",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词盲做",
+   "topic": "螺旋测微器与碰撞实验",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词盲做",
+   "topic": "电路与电表实验",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "按引擎新能力改写",
+   "topic": "液压与理想气体",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "按引擎新能力改写",
+   "note": "第 (3) 问引擎独立算出 3.745，与所附答案不一致；推测所附解析的幂次印错。",
+   "topic": "拔塞器：功和功率",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词盲做",
+   "topic": "带电颗粒的反弹",
+   "sec": "电场与磁场",
+   "state": "partial"
+  }
+ ],
+ "about": "第 1、13、14 题按引擎新增能力（多普勒与受迫振动、连通器、规定运动）改写；其余题目是 AI 按提示词盲做、通过检查的版本。每题的核验状态以题库里的圆点为准。"
+}

@@ -1,11 +1,14 @@
+import { driveMotion, startsAtZero } from './drive.ts';
 import { LAB_KEYS } from './labs/index.ts';
+import { badShapes } from './labs/ode.ts';
 // 格式校验：在运行引擎之前检查 AI 给的 JSON，指出哪一处不对，并生成可以贴回给 AI 的修复提示。
 
 import { evaluate, dependencies, parseExpression, isBooleanExpression, MATH_FUNCTIONS, SNAP_ARITY, type Expr } from './expr.ts';
 import { solutionFor, type Problem } from './solve.ts';
+import { LAWS } from './basis.ts';
 import { simulate, type EventSpec } from './sim.ts';
 
-export const EVENTS = new Set(['when', 'split', 'release', 'force_on', 'start', 'end', 'apsis', 'mark', 'kick', 'same_velocity', 'stop', 'leave', 'enter', 'land', 'collide', 'collided', 'hit', 'pass', 'extreme', 'unlock', 'force_off', 'out', 'time', 'energy_loss', 'separate', 'slip']);
+export const EVENTS = new Set(['drive_on', 'drive_off', 'when', 'split', 'release', 'force_on', 'start', 'end', 'apsis', 'mark', 'kick', 'same_velocity', 'stop', 'leave', 'enter', 'land', 'collide', 'collided', 'hit', 'pass', 'extreme', 'unlock', 'force_off', 'out', 'time', 'energy_loss', 'separate', 'slip']);
 
 /** 可选文字的轻提示单独返回，绝不进入阻断模型/讲解的错误列表。 */
 export function storyHints(P: { story?: unknown }): string[] {
@@ -17,7 +20,37 @@ export function storyLines(P: { story?: unknown }): string[] {
   return storyHints(P).length || !Array.isArray(P.story) ? [] : P.story.map((s: string) => s.trim());
 }
 
-export function validate(P: Problem, checkSamples = true): string[] {
+/** 每一处该写成对象、数组还是“数组里装对象”。类型不对时后面的检查会乱，先说清是哪里、现在写成了什么 */
+function shapeErrors(P: Problem): string[] {
+  const errs: string[] = [], isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x), now = (x: unknown) => `，现在是 ${(JSON.stringify(x) ?? String(x)).slice(0, 40)}`;
+  const object = (w: string, x: unknown, sample = '{…}') => { if (x === undefined || x === null || isObj(x)) return isObj(x); errs.push(`${w} 要写成 ${sample}${now(x)}`); return false; };
+  const items = (w: string, x: unknown) => { if (Array.isArray(x)) x.forEach((y, i) => object(`${w} 第 ${i + 1} 项`, y ?? 'null')); };
+  const event = (w: string, x: unknown) => object(w, x, '{"event":"…"}');
+  const scene = (w: string, sc: unknown) => { if (isObj(sc)) for (const k of ['surfaces', 'bodies', 'forces', 'collisions', 'springs', 'friction', 'kicks', 'ropes', 'notes', 'fields', 'em']) items(`${w}.${k}`, sc[k]); };
+  const conditions = (w: string, x: unknown) => { if (x === undefined || x === null) return; if (!Array.isArray(x)) { errs.push(`${w} 要写成数组 [{"at":…,"eq":…}]${now(x)}`); return; } x.forEach((c, i) => { if (object(`${w} 第 ${i + 1} 项`, c)) event(`${w} 第 ${i + 1} 项的 at`, (c as unknown as Record<string, unknown>).at); }); };
+  scene('scene', P.scene); for (const k of ['constants', 'params', 'unknowns', 'solution'] as const) object(k, P[k]); conditions('conditions', P.conditions);
+  for (const a of Array.isArray(P.asks) ? P.asks : []) {
+    if (!isObj(a)) continue; const w = `第 (${a.id}) 问`;
+    event(`${w} 的 at`, a.at); for (const k of ['with', 'unknowns', 'vals', 'scene'] as const) object(`${w} 的 ${k}`, a[k]); scene(`${w} 的 scene`, a.scene); conditions(`${w} 的 conditions`, a.conditions);
+    if (object(`${w} 的 times`, a.times)) for (const [k, e] of Object.entries(a.times!)) event(`${w} 的 times.${k}`, e);
+  }
+  if (isObj(P.solution)) for (const [id, steps] of Object.entries(P.solution)) {
+    if (!Array.isArray(steps)) { errs.push(`第 (${id}) 问的解题过程要写成数组 [{"say":…,"tex":…}]${now(steps)}`); continue; }
+    steps.forEach((st, i) => { const w = `第 (${id}) 问解题第 ${i + 1} 步`; if (!object(w, st)) return; event(`${w} 的 at`, st.at); if (object(`${w} 的 check`, st.check) && st.check) event(`${w} 的 check.at`, st.check.at); });
+  }
+  return errs;
+}
+const PARTS = ['battery', 'R', 'lamp', 'rheostat', 'wire', 'switch', 'ammeter', 'voltmeter', 'capacitor'] as const;
+const PART_HINTS: [RegExp, string][] = [
+  [/spdt|dpdt|two-?way|throw|双掷|转换开关/i, '单刀双掷开关请拆成两个 switch，各接一个触点：接通的那个 "on":1，另一个 "on":0；中途换挡用含 t 的条件，如 "on":"t<2"'],
+  [/motor|电动机|电机/i, '正常转动的电动机请写成 battery：E 是反电动势，r 是线圈电阻，a 接电流流入的一端；卡住不转时写 R'],
+  [/diode|二极管|led/i, '二极管请按题目里的状态写：导通写 wire，截止写 "on":0 的 switch'],
+  [/induct|coil|电感|线圈|自感/i, '电流稳定以后，不计电阻的线圈写 wire，有电阻的写 R'],
+  [/potentio|分压|三端/i, '滑动变阻器接三个端时，请拆成滑片两侧的两个 rheostat，电阻加起来是总电阻'],
+  [/thermis|photo|热敏|光敏|sensor|传感/i, '热敏电阻、光敏电阻写 R，阻值按题目的条件给'],
+];
+/** drop：给了就把不认识的字段直接删掉、记进 drop，不算错误（见 salvage.ts） */
+export function validate(P: Problem, checkSamples = true, drop?: string[]): string[] {
   const errs: string[] = [];
   if (!P || typeof P !== 'object') return ['最外层必须是一个 JSON 对象'];
   if (P.unsupported !== undefined) {
@@ -32,6 +65,9 @@ export function validate(P: Problem, checkSamples = true): string[] {
   if (!Array.isArray(P.asks) || !P.asks.length) errs.push('缺少 asks（每一问），asks 要写成数组 [ {…}, {…} ]');
   else if (P.asks.some((a) => !a || typeof a !== 'object' || typeof a.id !== 'string')) errs.push('asks 里每一问要写成对象，并有字符串 id');
   for (const k of ['surfaces', 'bodies', 'forces', 'collisions', 'springs', 'friction', 'kicks', 'ropes'] as const) { const v = (P.scene as Record<string, unknown> | undefined)?.[k]; if (v !== undefined && !Array.isArray(v)) errs.push(`scene.${k} 要写成数组`); }
+  errs.push(...shapeErrors(P));
+  { const c = P.scene?.circuit as { nodes?: unknown; elements?: unknown } | undefined, isObj = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x);
+    if (c !== undefined && !(isObj(c) && isObj(c.nodes) && Array.isArray(c.elements) && c.elements.length && c.elements.every(isObj))) errs.push('scene.circuit 要写 nodes（每个接点的位置，如 {"a":[0,0],"b":[4,0]}）和 elements（元件数组，如 [{"id":"R","kind":"R","a":"a","b":"b","R":5}]）'); }
   if (errs.length) return errs;
   const sc = P.scene ?? ({} as Problem['scene']);
   const surfaces = Array.isArray(sc.surfaces) ? sc.surfaces : [];
@@ -45,11 +81,16 @@ export function validate(P: Problem, checkSamples = true): string[] {
     for (const b of bodies) { const path = [b.id]; let cur = onOf.get(b.id); while (cur && onOf.has(cur)) { if (path.includes(cur)) { errs.push(`物体的支撑关系成了环：${[...path, cur].join(' → ')}`); break; } path.push(cur); cur = onOf.get(cur); } }
   }
   if (!bodies.length && !sc.script && !sc.circuit && !LAB_KEYS.some((k) => sc[k])) errs.push('scene.bodies 不能为空；只有整题不能建模时，请写顶层 unsupported:"具体原因" 并保留解答；能模拟一部分则保留那部分场景');
+  // 只是说明用的字段多写了不影响物理，不报错；其余没见过的字段可能是有用的条件，必须指出来
+  const remarks = new Set(['id', 'name', 'label', 'title', 'note', 'notes', 'comment', 'desc', 'description', 'view', 'color', 'say', 'text']);
   const keys = (where: string, value: object, allowed: string) => {
     const fields = new Set(allowed.split(' '));
-    for (const key of Object.keys(value)) if (!fields.has(key)) errs.push(`${where}.${key} 不支持，不会生效；请使用已说明的字段`);
+    for (const key of Object.keys(value)) if (!fields.has(key) && !remarks.has(key) && !key.startsWith('_')) {
+      const said = `${where}.${key} 不支持，不会生效；请使用已说明的字段`;
+      if (drop) { delete (value as Record<string, unknown>)[key]; if (!drop.includes(said)) drop.push(said); } else errs.push(said);
+    }
   };
-  keys('scene', sc, 'notes backdrop surfaces bodies friction forces collisions springs resistance until tMax plane ropes fields kicks script em circuit optics gas wave electro atom ac induction gravity experiment particle ode statics nuclear slit lc splits');
+  keys('scene', sc, 'notes backdrop surfaces bodies friction forces collisions springs resistance until tMax plane ropes fields kicks script em circuit optics gas wave electro atom ac induction gravity experiment particle ode statics nuclear slit fluid forced lc splits');
   {   // 分裂：碎片 from 指向的母体要存在、要在 splits 里有触发；每个母体至少两块；最多一块不写速度
     const bl = (sc.bodies ?? []) as { id: string; from?: string; on?: string; v?: unknown; vel?: unknown }[], sp = ((sc as { splits?: { on?: string; when?: unknown }[] }).splits) ?? [];
     for (const b of bl) if (b.from !== undefined && !bl.some((x) => x.id === b.from)) errs.push(`bodies ${b.id}.from "${b.from}" 不是已有物体`);
@@ -57,6 +98,14 @@ export function validate(P: Problem, checkSamples = true): string[] {
     for (const b of bl) if (b.from && !sp.some((k) => k.on === b.from)) errs.push(`碎片 ${b.id} 的母体 ${b.from} 没有写进 splits，不会分裂`);
   }
   if (sc.lc) { const l = sc.lc as unknown as Record<string, unknown>; keys('scene.lc', l, 'L C R U0 q0 I0 duration'); for (const k of ['L', 'C']) if (l[k] === undefined) errs.push(`scene.lc 要写 ${k}`); if (l.U0 === undefined && l.q0 === undefined && l.I0 === undefined) errs.push('scene.lc 要写初始电压 U0、电荷 q0 或电流 I0 之一'); }
+  if (sc.forced) { const f = sc.forced as unknown as Record<string, unknown>; keys('scene.forced', f, 'm k f0 c F0 f duration x0 v0 fmax'); for (const k of ['m', 'F0', 'f']) if (f[k] === undefined) errs.push(`scene.forced 要写 ${k}`); if (f.k === undefined && f.f0 === undefined) errs.push('scene.forced 要写劲度系数 k 或固有频率 f0'); }
+  if (sc.fluid) {
+    const f = sc.fluid as unknown as Record<string, any>; keys('scene.fluid', f, 'rho patm g columns steps');
+    if (f.rho === undefined) errs.push('scene.fluid 要写液体密度 rho');
+    if (!Array.isArray(f.columns) || f.columns.length < 2) errs.push('scene.fluid.columns 至少写两根连通的管');
+    else for (const [i, c] of f.columns.entries()) { keys(`scene.fluid.columns[${i}]`, c, 'id S bottom top level open p T x'); for (const k of ['id', 'S', 'top', 'level']) if (c[k] === undefined) errs.push(`scene.fluid.columns[${i}] 要写 ${k}`); }
+    for (const [i, st] of (f.steps ?? []).entries()) keys(`scene.fluid.steps[${i}]`, st, 'label duration T patm level inject pour seal open');
+  }
   if (sc.slit) { const sl = sc.slit as unknown as Record<string, unknown>; keys('scene.slit', sl, 'lambda d L a film probes range duration color'); for (const k of ['lambda', 'd', 'L']) if (sl[k] === undefined) errs.push(`scene.slit 要写 ${k}（单位 m）`); }
   if (sc.nuclear) {   // 原子核：衰变链引用、核反应粒子的写法
     const nu = sc.nuclear as unknown as Record<string, unknown>, at = 'scene.nuclear';
@@ -79,6 +128,34 @@ export function validate(P: Problem, checkSamples = true): string[] {
     for (const [i, f] of ((st.surfaces as Record<string, unknown>[] | undefined) ?? []).entries()) { ref(`${at}.surfaces[${i}].on`, f.on); if (f.angle === undefined && f.normal === undefined) errs.push(`${at}.surfaces[${i}] 要写 angle（面的倾角，度）或 normal（法向）`); }
     for (const [i, f] of ((st.forces as Record<string, unknown>[] | undefined) ?? []).entries()) { ref(`${at}.forces[${i}].on`, f.on); if (!f.F && f.dir === undefined) errs.push(`${at}.forces[${i}] 要写 F:[Fx,Fy]，或 dir（方向角，度）加 mag / unknown:true`); if (!f.F && !f.unknown && f.mag === undefined) errs.push(`${at}.forces[${i}] 写了 dir 还要写 mag，或 unknown:true 让引擎求大小`); }
   }
+  if (sc.circuit) {   // 电路：元件两端只能接在 nodes 里写了位置的接点上；接点名写错时引擎会当成断路，画面也画不出来
+    const { nodes, elements } = sc.circuit, names = Object.keys(nodes), idle = names.filter((n) => !elements.some((e) => e.a === n || e.b === n));
+    const have = `nodes 里有 ${names.join('、') || '0 个接点'}${idle.length ? `，其中 ${idle.join('、')} 没有元件接上` : ''}`;
+    for (const n of names) if (!Array.isArray(nodes[n]) || nodes[n].length !== 2) errs.push(`scene.circuit.nodes.${n} 要写成 [x, y]`);
+    for (const [i, e] of elements.entries()) {
+      const who = `scene.circuit 元件${typeof e.id === 'string' ? `「${e.id}」` : ` elements[${i}] `}`;
+      // 没见过的元件以前会当成一根导线算下去，画面和结果都不对：直接说该怎么写，别的几条先不报
+      if (!(PARTS as readonly string[]).includes(e.kind)) { errs.push(`${who}的 kind "${String(e.kind)}" 不认识，能用的有 ${PARTS.join('、')}。${PART_HINTS.find(([re]) => re.test(`${e.kind} ${e.id}`))?.[1] ?? ''}`); continue; }
+      for (const end of ['a', 'b'] as const) if (!names.includes(e[end])) errs.push(`${who}的 ${end} 端接在 "${String(e[end])}"，但 nodes 里没有这个接点（${have}）。名字写错就改对；确实是新接点，就在 nodes 里补上它的位置 [x, y]`);
+      if (e.a === e.b && names.includes(e.a)) errs.push(`${who}的两端接在同一个接点 "${e.a}"，等于没接进电路；请检查 a、b`);
+    }
+  }
+  if (sc.ode) {
+    const o = sc.ode as unknown as Record<string, unknown>, group = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length > 0;
+    if (!group(o.state)) errs.push('scene.ode 要写 state（每个状态量的初值），如 {"x":0,"v":"v0"}');
+    if (!group(o.rates)) errs.push('scene.ode 要写 rates（每个状态量随时间的变化率），如 {"x":"v","v":"-k*x/m"}');
+  }
+  if (sc.ac) {   // 交流电：匝数、阻值漏写时引擎按 0 算，读数全成了除以零，看不出错在哪
+    const ac = sc.ac as unknown as { source?: Record<string, unknown>; chain?: Record<string, unknown>[] };
+    if (!ac.source || typeof ac.source !== 'object') errs.push('scene.ac 要写电源 source，如 {"U":220,"f":50}');
+    else if (['U', 'Um', 'N'].every((k) => ac.source![k] === undefined)) errs.push('scene.ac.source 要写有效值 U 或峰值 Um；线圈发电写 N、B、S 和 w');
+    if (!Array.isArray(ac.chain)) errs.push('scene.ac 要写 chain，从电源到负载依次写，如 [{"kind":"R","id":"线路","R":8},{"kind":"load","id":"用户","R":10}]');
+    else ac.chain.forEach((c, i) => {
+      const who = `scene.ac.chain 第 ${i + 1} 项${c?.id ? `「${c.id}」` : ''}`;
+      if (!c || !['R', 'T', 'load'].includes(String(c.kind))) errs.push(`${who} 的 kind 只能写 R（串联电阻）、T（变压器）、load（负载）`);
+      else if (c.kind === 'T' ? c.n1 === undefined || c.n2 === undefined : c.R === undefined) errs.push(c.kind === 'T' ? `${who} 是变压器，要写匝数 n1（靠电源一侧）和 n2（靠负载一侧）` : `${who} 要写阻值 R`);
+    });
+  }
   const solvers = [...LAB_KEYS.filter((k) => sc[k]), ...(sc.script ? ['script'] : []), ...(sc.circuit ? ['circuit'] : [])];
   if (solvers.length > 1) errs.push(`scene 同时写了 ${solvers.join('、')}，引擎只会执行一个；跨实验室耦合请改用 ode 自写方程或 script 演示`);
   if (solvers.length && (bodies.length || ['forces', 'collisions', 'springs', 'ropes', 'friction', 'resistance', 'em', 'fields', 'kicks'].some((k) => (sc as unknown as Record<string, unknown[]>)[k]?.length))) errs.push('实验室/circuit/script 不会与原生 bodies、受力、碰撞、场自动耦合；请改用一个 ode 自写方程或一个 script 演示，删去不会生效的原生字段');
@@ -98,22 +175,28 @@ export function validate(P: Problem, checkSamples = true): string[] {
     if (typeof x !== 'string') { errs.push(`${where} 应该是数字或表达式字符串`); return; }
     try { if (!Number.isFinite(evaluate(x, { vars }))) errs.push(`${where} 结果必须是有限数值`); } catch (e) { errs.push(`${where}：${(e as Error).message}；已知量写进 params（字母题给示例数值并写 samples）；如果它是题目要你求的量，写进 unknowns 并用 conditions 求出，不要自己填数`); }
   };
+  /** 画图、标注里画不出的项：不影响计算，网页上拿掉它照常演示（drop），检查工具里指出来 */
+  const drawing = (where: string, s: Problem['scene'] | undefined) => {
+    const cut = (what: string, list: unknown[], bad: [number, string][]) => { if (!bad.length) return list; for (const [i, why] of bad) (drop ?? errs).push(`${where}${what} 第 ${i + 1} 项画不出来：${/^Cannot |is not /.test(why) ? '位置、文字的写法不对' : why}`); return drop ? list.filter((_, i) => !bad.some(([k]) => k === i)) : list; };
+    if (s?.ode && Array.isArray(s.ode.draw)) s.ode.draw = cut('ode.draw', s.ode.draw, badShapes(s.ode, vars)) as typeof s.ode.draw;
+    if (Array.isArray(s?.notes)) s!.notes = cut('notes', s!.notes!, s!.notes!.flatMap((q, i): [number, string][] => { try { for (const p of [q?.at, ...(q?.line ?? [])]) if (p !== undefined) { if (!Array.isArray(p) || p.length < 2) throw new Error('坐标要写成 [x,y]'); p.forEach((x) => evaluate(x, { vars })); } return []; } catch (e) { return [[i, (e as Error).message]]; } })) as typeof s.notes;
+  };
   for (const [k, v] of Object.entries(P.constants ?? {})) { tryEval(`constants.${k}`, v); try { vars[k] = evaluate(v, { vars }); } catch { /* 已报 */ } }
   for (const [k, v] of Object.entries(P.params ?? {})) { const x = Array.isArray(v) ? v[0] : v; tryEval(`params.${k}`, x); try { vars[k] = evaluate(x as never, { vars }); } catch { /* 已报 */ } }
+  drawing('scene.', P.scene);
   const arbitrary = Object.entries(P.params ?? {}).filter(([, v]) => Array.isArray(v) && v[2]?.includes('数值任取')).map(([k]) => k);
   if (checkSamples && arbitrary.length && (!Array.isArray(P.samples) || P.samples.length !== 1)) errs.push('字母题需 samples: [{参数名: 第二组数值, …}]，第一组写在 params；必须给两组');
   if (P.samples !== undefined && (!Array.isArray(P.samples) || P.samples.length !== 1)) errs.push('samples 必须是只含第二组参数对象的数组');
-  for (const k of arbitrary) if (vars[k] === 1) errs.push(`params.${k} 标有“数值任取”，不得取 1`);
   if (Array.isArray(P.samples) && P.samples.length === 1) {
     const second = P.samples[0];
     if (!second || typeof second !== 'object' || Array.isArray(second)) errs.push('samples[0] 必须是参数名到示例数值的对象');
     else {
-      for (const k of arbitrary) if (!(k in second)) errs.push(`samples[0].${k} 缺少第二组数值，请由 AI 按题目隐含条件取值`);
+      for (const k of arbitrary) if (!(k in second) && typeof (P.params![k] as unknown[])[0] === 'number') errs.push(`samples[0].${k} 缺少第二组数值，请由 AI 按题目隐含条件取值`);
       const next = { ...vars };
       for (const [k, v] of Object.entries(second)) {
         if (!(k in (P.params ?? {}))) errs.push(`samples[0].${k} 不是 params 中的参数`);
         if (typeof v !== 'number' || !Number.isFinite(v)) errs.push(`samples[0].${k} 必须直接写有限数值`);
-        else { next[k] = v; if (arbitrary.includes(k) && v === 1) errs.push(`samples[0].${k} 标有“数值任取”，不得取 1`); }
+        else { next[k] = v; if (arbitrary.includes(k) && v === 1 && vars[k] === 1) errs.push(`${k} 标有“数值任取”，两组都取了 1：少乘或多乘 ${k} 看不出来，请至少有一组不取 1`); }
       }
       if (!Object.keys(second).some((k) => next[k] !== vars[k])) errs.push('第二组与第一组相同，请提供不同的示例数值');
       if (checkSamples) errs.push(...validate({ ...P, samples: undefined, params: { ...P.params, ...second } }, false).map((e) => `第二组：${e}`));
@@ -123,7 +206,7 @@ export function validate(P: Problem, checkSamples = true): string[] {
   const scanUnsupported = (v: unknown, at: string) => {
     if (!v || typeof v !== 'object') return;
     for (const [k, x] of Object.entries(v)) {
-      if (k === 'marks' || k === 'script') continue; // 命名点 I 等只是名字，不是转动惯量字段。
+      if (k === 'marks' || k === 'script' || at === 'scene' && (LAB_KEYS as readonly string[]).includes(k)) continue; // 命名点 I、自写方程里的电流 I 等只是名字，不是转动惯量字段。
       if (unsupported.has(k) || (k === 'kind' && ['rotor'].includes(String(x)))) errs.push(`${at}.${k}：不支持转动惯量和绳轮耦合`);
       scanUnsupported(x, `${at}.${k}`);
     }
@@ -219,7 +302,7 @@ export function validate(P: Problem, checkSamples = true): string[] {
     if (b.locked && (bIds.has(b.on!) || S?.on || S?.kind === 'arc' || S?.center)) errs.push(`物体 ${b.id} 的 locked 只支持直接沿固定直线的完全固定装置，不支持叠放/曲线锁定${fallback}`);
     if (loaded.has(b.id) && b.walls) errs.push(`承载可动轨道的木板 ${b.id} 不支持挡板冲量${fallback}`);
     if (b.next && surfaces.find((s) => s.id === b.next)?.on !== b.id) errs.push(`木板 ${b.id}.next 必须是固定在自身的轨道${fallback}`);
-    if (b.on && ((b.q !== undefined && sc.em?.length) || sc.fields?.length)) errs.push(`物体 ${b.id} 的轨道约束尚未联立电磁力/中心引力${fallback}`);
+    if (b.on && ((b.q !== undefined && sc.em?.length) || sc.fields?.length) && !(bodies.some((b) => b.drive) && S && !S.on && S.kind !== 'arc' && !S.center)) errs.push(`物体 ${b.id} 的轨道约束尚未联立电磁力/中心引力${fallback}`);
   }
   // 管道 N 可以换符号，干摩擦需另解内/外壁接触；本次不把 N 当成始终为正。
   if (moving.length) for (const s of surfaces) if (s.side === 'tube' && s.mu !== undefined) {
@@ -260,7 +343,32 @@ export function validate(P: Problem, checkSamples = true): string[] {
   const order = bodies.map((b) => b.id);
   for (const b of bodies) {
     const w = `物体 ${b.id}`;
-    keys(w, b, 'id kind m length on at x v pos vel walls next locked look q from release');
+    keys(w, b, 'id kind m length on at x v pos vel walls next locked look q from release drive');
+    if (b.drive !== undefined) {
+      const d = b.drive, S = surfaces.find((q) => q.id === b.on);
+      if (!d || typeof d !== 'object' || Array.isArray(d)) errs.push(`${w}.drive 要写成 {v:速度式} 或 {s:坐标式}`);
+      else {
+        keys(`${w}.drive`, d, 'v s after until');
+        if (b.locked || b.release || b.from) errs.push(`${w}.drive 不能与 locked、release、from 同用；请用 drive.after 指定连续接入事件`);
+        if (!S || S.on || S.kind === 'arc' || S.center) errs.push(`${w}.drive 目前只支持直接沿固定直线运动；空中、叠放上层、圆弧及可动轨道请用 ode 或 script`);
+        if (b.walls || S?.walls || S?.losses?.length) errs.push(`${w}.drive 暂不支持挡板或瞬时能量损失；请用没有冲量的直线建模，冲量阶段另建场景`);
+        if (sc.collisions?.some((c) => c.bodies.includes(b.id)) || sc.kicks?.some((k) => k.on === b.id) || sc.splits?.some((k) => k.on === b.id)) errs.push(`${w}.drive 暂不支持被驱动物体参与碰撞、kicks、splits；需另建冲量模型，不能强制覆盖速度`);
+        try {
+          const motion = driveMotion(d, vars);
+          if (startsAtZero(d, vars)) {
+            const q = motion(0), v0 = b.v === undefined ? q.v : evaluate(b.v, { vars });   // 没写 v、at/x 时按运动式在 t=0 的值
+            if (Math.abs(q.v - v0) > 1e-8 * Math.max(1, Math.abs(q.v))) errs.push(`${w}.drive 在 t=0 的速度 ${q.v} 与初速度 v=${v0} 不一致；请按题意统一 v 和 drive 运动式`);
+            if (q.s !== undefined && S && (b.at !== undefined || b.x !== undefined)) {
+              const { p, u } = lineGeo(S);
+              const s0 = b.x !== undefined ? (evaluate(b.x, { vars }) - p[0]) / u[0] : evaluate(b.at ?? 0, { vars });
+              if (!Number.isFinite(s0)) errs.push(`${w}.drive 的初位置无效；竖直轨道请用 at，不要用 x`);
+              if (Math.abs(q.s - s0) > 1e-8 * Math.max(1, Math.abs(q.s))) errs.push(`${w}.drive 在 t=0 的 s 与 at/x 初位置不一致；s 是沿轨道坐标，请按题意统一初位置`);
+            }
+          }
+          if (d.after?.event === 'time' && d.until?.event === 'time' && evaluate(d.after.t ?? 0, { vars }) >= evaluate(d.until.t ?? 0, { vars })) errs.push(`${w}.drive.after 必须早于 until；请改正驱动时间区间`);
+        } catch (e) { errs.push(`${w}.drive：${(e as Error).message}`); }
+      }
+    }
     if (b.on && (b.pos || b.vel)) errs.push(`${w} 在轨道上，pos/vel 不会生效，请使用 at/v`);
     if (b.locked && b.v !== undefined) try { if (evaluate(b.v, { vars }) !== 0) errs.push(`${w} 已锁定，初速度 v 必须是 0`); } catch { /* 数值另报 */ }
     if (b.kind === 'board' && b.length === undefined) errs.push(`${w} 的 board 缺少 length`);
@@ -276,13 +384,17 @@ export function validate(P: Problem, checkSamples = true): string[] {
       if (!sIds.has(b.on) && !bIds.has(b.on)) errs.push(`${w}.on 指向的 "${b.on}" 不存在`);
       if (bIds.has(b.on) && order.indexOf(b.on) > order.indexOf(b.id)) errs.push(`${w} 放在 ${b.on} 上，${b.on} 要写在它前面`);
     } else if (!b.pos && !(b as { from?: string }).from) errs.push(`${w} 既没有 on（在哪条轨道或哪块木板上），也没有 pos（抛体的初位置）`);
-    if (!b.on && !(b as { from?: string }).from && (b.locked || b.walls || b.next || b.v !== undefined || b.at !== undefined || b.x !== undefined)) errs.push(`${w} 是空中物体，不支持 locked、walls、next 或沿轨道的 v/at/x；请用 pos/vel`);
+    if (!b.on && !(b as { from?: string }).from && (b.walls || b.next || b.v !== undefined || b.at !== undefined || b.x !== undefined)) errs.push(`${w} 是空中物体，不支持 walls、next 或沿轨道的 v/at/x；请用 pos/vel`);
     if (b.next && !sIds.has(b.next)) errs.push(`${w}.next 指向的轨道 "${b.next}" 不存在`);
   }
   const needBody = (w: string, id: string) => { if (!bIds.has(id)) errs.push(`${w} 里的物体 "${id}" 不存在`); };
   for (const f of sc.friction ?? []) {
-    keys('friction', f, 'between mu'); f.between?.forEach((id) => needBody('friction', id));
-    if (!Array.isArray(f.between) || f.between.length !== 2 || f.mu === undefined) errs.push('friction 需 between:[两个物体] 和 mu');
+    keys('friction', f, 'between mu');
+    if (!Array.isArray(f.between) || f.between.length !== 2 || f.mu === undefined) errs.push('friction 需 between:[两个物体，或物体和轨道] 和 mu');
+    else {   // 物体和它所在的轨道也可以单独给 μ（同一条轨道上几个物体的 μ 不同时）
+      for (const id of f.between) if (!bIds.has(id) && !sIds.has(id)) errs.push(`friction 里的 "${id}" 不是已有的物体或轨道`);
+      if (f.between.every((id) => sIds.has(id))) errs.push('friction 的 between 里至少要有一个物体');
+    }
     tryEval('friction.mu', f.mu);
     try { if (evaluate(f.mu, { vars }) < 0) errs.push('friction.mu 必须非负'); } catch { /* 已报 */ }
   }
@@ -320,7 +432,9 @@ export function validate(P: Problem, checkSamples = true): string[] {
     if (f.F !== undefined && (!Array.isArray(f.F) || f.F.length !== 2)) errs.push(`forces.${f.on}.F 需两个分量`);
     if (f.along !== undefined && !bodies.find((b) => b.id === f.on)?.on) errs.push(`forces.${f.on}.along 需轨道；空中物体请写 F:[Fx,Fy]`);
     for (const x of [...(f.F ?? []), f.along ?? 0]) {
-      try { if (!Number.isFinite(evaluate(x, { vars: { ...vars, ...Object.fromEntries(bodies.map((b) => [`v_${b.id}`, 1])), t: 0, v: 1, vx: 1, vy: 1 } }))) errs.push('forces 表达式必须有限'); } catch (e) { errs.push(`forces：${(e as Error).message}`); }
+      // 位置取互不相同的示例值：按距离算的力（1/(x(B)-x(A))^2）在检查时不会除以 0
+      const spot = (k: number) => (id: number | string) => { const i = bodies.findIndex((b) => b.id === String(id)); if (i < 0) throw new Error(`没有物体 ${id}`); return (i + 1) * 1.37 + k; };
+      try { if (!Number.isFinite(evaluate(x, { vars: { x: 1, y: 1, s: 1, ...vars, ...(bodies.some((b) => b.drive) ? { x: 0, y: 0, s: 0 } : {}), ...Object.fromEntries(bodies.map((b) => [`v_${b.id}`, 1])), t: 0, v: 1, vx: 1, vy: 1 }, fns: Object.fromEntries(['x', 'y', 'cx', 'dx', 'dy', 'v', 'vx', 'vy'].map((n, k) => [n, spot(k)])) }))) errs.push('forces 表达式必须有限'); } catch (e) { errs.push(`forces：${(e as Error).message}`); }
     }
   }
   for (const r of sc.resistance ?? []) {
@@ -348,13 +462,14 @@ export function validate(P: Problem, checkSamples = true): string[] {
         else if (e.kind === 'binary') { walk(e.left); walk(e.right); }
         else if (e.kind === 'call') {
           if (!(Object.hasOwn(SNAP_ARITY, e.name))) { if (!MATH_FUNCTIONS.has(e.name)) errs.push(`${where} 不认识函数 ${e.name}()`);
-            const n = e.args.length, valid = ['min', 'max'].includes(e.name) ? n >= 1 : e.name === 'approx' ? n >= 2 && n <= 4 : ['atan2', 'mod'].includes(e.name) ? n === 2 : n === 1;
+            const n = e.args.length, valid = ['min', 'max'].includes(e.name) ? n >= 1 : e.name === 'approx' ? n >= 2 && n <= 4 : ['atan2', 'mod'].includes(e.name) ? n === 2 : e.name === 'if' ? n === 3 : n === 1;
             if (!valid) errs.push(`${where} 的 ${e.name}() 参数个数不对`); e.args.forEach(walk); return; }
-          const n = SNAP_ARITY[e.name], min = ['T', 'Q', 'count'].includes(e.name) ? 0 : n;
+          const n = SNAP_ARITY[e.name], min = ['T', 'Q', 'count'].includes(e.name) ? 0 : ['W', 'Ix', 'Iy'].includes(e.name) ? 1 : n;
           if (e.args.length < min || e.args.length > n + 1) errs.push(`${where} 的 ${e.name}() 参数个数不对`);
           for (let i = 0; i < Math.min(n, e.args.length); i++) {
             const arg = e.args[i]; if (arg.kind !== 'name') { errs.push(`${where} 的 ${e.name}() 前 ${n} 个参数需写对象名字`); continue; }
-            const pool = e.name === 'val' ? undefined : ['Ep', 'Fs'].includes(e.name) ? springIds : e.name === 'T' ? new Set((sc.ropes ?? []).map((r, i) => r.id ?? (i ? `绳${i + 1}` : '绳'))) : ['I', 'Is', 'U', 'P'].includes(e.name) ? new Set(sc.circuit?.elements.map((c) => c.id)) : e.name === 'Vn' ? new Set(Object.keys(sc.circuit?.nodes ?? {})) : e.name === 'path' && i === 1 ? sIds : ['Q', 'count'].includes(e.name) ? new Set([...ids, ...sIds, ...(e.name === 'Q' ? ['碰撞'] : [])]) : ids;
+            const pool = e.name === 'val' || ['W', 'Ix', 'Iy'].includes(e.name) && i === 1 ? undefined : ['Ep', 'Fs'].includes(e.name) ? springIds : e.name === 'T' ? new Set((sc.ropes ?? []).map((r, i) => r.id ?? (i ? `绳${i + 1}` : '绳'))) : ['I', 'Is', 'U', 'P'].includes(e.name) ? new Set(sc.circuit?.elements.map((c) => c.id)) : e.name === 'Vn' ? new Set(Object.keys(sc.circuit?.nodes ?? {})) : e.name === 'path' && i === 1 ? sIds : ['Q', 'count'].includes(e.name) ? new Set([...ids, ...sIds, ...(e.name === 'Q' ? ['碰撞'] : [])]) : ids;
+            if (['F_drive', 'P_drive'].includes(e.name) && !bodies.some((b) => b.id === arg.name && b.drive)) errs.push(`${where} 的 ${e.name}(${arg.name}) 需要该物体声明 drive；请补充题目给定的运动约束`);
             if (pool && !pool.has(arg.name)) errs.push(`${where} 的 ${e.name}() 引用的对象 ${arg.name} 不存在`);
           }
           if (e.args.length === n + 1) { const alias = e.args[n]; if (alias.kind !== 'name' || !(alias.name in times)) errs.push(`${where} 的末尾时刻参数必须是 asks.times 声明的事件别名`); }
@@ -366,6 +481,7 @@ export function validate(P: Problem, checkSamples = true): string[] {
   const checkEvent = (w: string, e?: EventSpec, locals: Record<string, unknown> = {}) => {
     if (!e) return;
     if (e.phase !== undefined && !['before', 'after'].includes(e.phase)) errs.push(`${w}.phase 只能是 before 或 after`);
+    if (typeof e.event !== 'string') { errs.push(`${w} 要写事件名，如 {"event":"end"}，现在是 ${JSON.stringify(e).slice(0, 60)}`); return; }
     if (!EVENTS.has(e.event)) { errs.push(`${w} 的事件名 "${e.event}" 不认识，可用：${[...EVENTS].join('、')}`); return; }
     if (e.event === 'when' && e.expr) checkExpression(`${w}.expr`, e.expr, {}, {}, false, locals);
     if (e.event === 'when' && !e.expr) errs.push(`${w} 的 when 事件需写 expr（这个式子等于 0 的时刻）`);
@@ -392,6 +508,7 @@ export function validate(P: Problem, checkSamples = true): string[] {
   };
   checkConditions(P.conditions, '条件');
   for (const f of sc.forces ?? []) { checkEvent('forces.until', f.until); checkEvent('forces.after', f.after); }
+  for (const b of bodies) if (b.drive) { checkEvent(`物体 ${b.id}.drive.after`, b.drive.after); checkEvent(`物体 ${b.id}.drive.until`, b.drive.until); }
   checkEvent('scene.until', sc.until);
   for (const b of sc.bodies ?? []) if ((b as { release?: EventSpec }).release) checkEvent(`物体 ${b.id}.release`, (b as { release?: EventSpec }).release);
   tryEval('scene.tMax', sc.tMax);
@@ -399,7 +516,7 @@ export function validate(P: Problem, checkSamples = true): string[] {
     const w = `第 (${a.id}) 问`;
     for (const k of Object.keys(a.with ?? {})) if (k in (a.unknowns ?? {})) errs.push(`${w} 的 ${k} 不能同时写 with 已知值和 unknowns`);
     if (a.scene) {
-      errs.push(...validate({ ...P, scene: a.scene, samples: undefined, params: { ...P.params, ...a.with }, unknowns: a.unknowns, conditions: a.conditions ?? [], asks: [{ ...a, scene: undefined, with: undefined, unknowns: undefined, conditions: undefined }], solution: { [a.id]: solutionFor(P, a.id) ?? [] } }, false).map((e) => `${w} 独立场景：${e}`));
+      errs.push(...validate({ ...P, scene: a.scene, samples: undefined, params: { ...P.params, ...a.with }, unknowns: a.unknowns, conditions: a.conditions ?? [], asks: [{ ...a, scene: undefined, with: undefined, unknowns: undefined, conditions: undefined }], solution: { [a.id]: solutionFor(P, a.id) ?? [] } }, false, drop).map((e) => `${w} 独立场景：${e}`));
       continue;
     }
     if (a.expr !== undefined && (typeof a.expr !== 'string' || !a.expr.trim())) errs.push(`${w} expr 要写非空表达式；仅代数小问请省略 expr`);
@@ -418,7 +535,7 @@ export function validate(P: Problem, checkSamples = true): string[] {
     for (const k of ['verified', 'source', 'claimValue', 'claimOk', 'claimSource']) if (k in a) errs.push(`${w}.${k} 由引擎生成，不能由 AI 声明`);
     if ((a as unknown as Record<string, unknown>).claim !== undefined) errs.push(`${w} 的判断式请写在 option.claim`);
     // 数值式沿用同一事件别名语法；旧单参数表达式不额外做静态变量推断。
-    if (a.expr && Object.keys(a.times ?? {}).length) checkExpression(`${w}.expr`, a.expr, a.times, a.vals, false, a.with);
+    if (a.expr && (Object.keys(a.times ?? {}).length || /\b(?:F_drive|P_drive)\s*\(/.test(a.expr))) checkExpression(`${w}.expr`, a.expr, a.times, a.vals, false, a.with);
     for (const [name, v] of Object.entries(a.vals ?? {})) { checkEvent(`${w} vals.${name}`, v.at, a.with); if (a.option?.claim) checkExpression(`${w} vals.${name}.expr`, v.expr, a.times, a.vals, false, a.with); }
     const visiting = new Set<string>(), visited = new Set<string>();
     const visitAlias = (name: string) => {
@@ -453,7 +570,17 @@ export function validate(P: Problem, checkSamples = true): string[] {
   for (const [id, steps] of Object.entries(P.solution ?? {})) {
     if (!(P.asks ?? []).some((a) => a.id === id || a.id.startsWith(id))) errs.push(`solution 里的 "${id}" 没有对应的问题 id`);
     if ((P.asks ?? []).some((a) => a.scene && (a.id === id || a.id.startsWith(id)))) continue; // 已在该问独立场景内校验
-    for (const [i, st] of (steps ?? []).entries()) if (st.check) checkEvent(`第 (${id}) 问解题第 ${i + 1} 步`, st.check.at);
+    for (const [i, st] of (steps ?? []).entries()) {
+      const w = `第 (${id}) 问解题第 ${i + 1} 步`;
+      if (st.check) checkEvent(w, st.check.at);
+      const b = st.basis; if (!b) continue;
+      const bodyIds = new Set((P.scene?.bodies ?? []).map((q) => q.id));
+      // 规律或研究对象写得不对：这一条依据引擎没法检查，页面上会注明，不拦整道题
+      if (!b.law || !Object.hasOwn(LAWS, b.law) || !Array.isArray(b.obj) || !b.obj.length || b.obj.some((o) => !bodyIds.has(o))) continue;
+      if (b.dir !== undefined && !['x', 'y'].includes(b.dir)) errs.push(`${w} 的 basis.dir 只能写 "x"（水平）或 "y"（竖直）`);
+      if (b.law && b.law !== 'balance' && !b.from) errs.push(`${w} 的 basis 要写 from（过程起点事件），终点写 to 或用这一步的 at`);
+      if (b.from) checkEvent(w, b.from); if (b.to) checkEvent(w, b.to);
+    }
   }
   return errs;
 }

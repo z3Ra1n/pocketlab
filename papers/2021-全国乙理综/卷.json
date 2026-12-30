@@ -1,0 +1,150 @@
+{
+ "name": "2021 全国乙理综 物理",
+ "title": "2021 年高考理综（全国乙卷）物理部分",
+ "about": "题号是物理部分的顺序号：第 1 题是理综卷的第 14 题，依此类推。",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹簧、参考系",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电场",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带电粒子、磁场",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "天体运动",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "多选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "直线运动、功和能",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 7,
+   "type": "多选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带电粒子、电场",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "木板、直线运动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "实验",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：研究平抛运动的规律",
+   "sec": "实验",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "实验",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测量一电池的电动势",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "计算",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "碰撞、直线运动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 13,
+   "type": "选考",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "气体、功和能",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "气体、受力平衡",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "选考",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "机械波、简谐运动",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光的折射、全反射",
+   "sec": "光学",
+   "state": "engine"
+  }
+ ]
+}

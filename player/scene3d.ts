@@ -1,11 +1,13 @@
 // 通用 3D 舞台：只消费几何、采样和事件；所有对象按题目坐标构建。
+import { rollAt } from './roll.ts';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import type { SimResult, Snapshot, V2 } from '../engine/sim.ts';
-import { COLORS, fitFrame, bodyPose, hostBox, springEnds, surfacePoints, supportPlan, type Frame } from './geometry.ts';
+import type { SimResult, Snapshot, V2, GeoSurface } from '../engine/sim.ts';
+import { COLORS, fitFrame, bodyPose, offsetOf, hostBox, springEnds, surfacePoints, supportPlan, type Frame } from './geometry.ts';
 
+import { mapColor, theme, themeCanvas } from './theme.ts';
 import { arrowScale, forceGlyphs, forceMax, mergeEqualResultant, layoutForceLines, MEANING, type ForceGlyph } from './visual-rules.ts';
 import { placeLabel, placeStableLabel, projectedObstacles, overlaps, type Rect } from './label-layout.ts';
 
@@ -13,20 +15,27 @@ type Label = { anchor: THREE.Object3D; node: HTMLDivElement };
 type BodyView = { group: THREE.Group; point?: THREE.Mesh; link?: THREE.Line; baseLength: number; contact?: THREE.Mesh; velocity: SolidArrow; force: SolidArrow; vLabel: Label; fLabel: Label; label: Label };
 type View = 'front' | 'angle' | 'top';
 const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0);
-const material = (color: string, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.08, ...more });
+// 颜色按主题换算；暗夜里物体稍微自发光，深底上不发闷。带贴图的材质颜色保持白色，免得把贴图染色。
+const material = (color: string, more: Record<string, unknown> = {}) => {
+  const c = more.map ? color : mapColor(color);
+  return new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.08, ...(theme.three.flat && !more.map ? { emissive: c, emissiveIntensity: .14, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 } : {}), ...more });
+};
 // 深色胡桃木桌面上的浅色木台体：轨道、物体各用一档颜色，第一眼能分开。
+const pal = (k: keyof typeof PAL) => theme.three.pal?.[k] ?? PAL[k];
 const PAL = { bg: '#f6f2e8', plinth: '#b9c7c8', track: '#2c4654', mat: '#8fa5a6', belt: '#2b3437', board: '#d9b774', box: '#a8cfe0', panel: '#aebdbe', wall: '#34505e', edge: '#101417', mark: '#fff6e2' };
 
 // 木纹只生成一次，换题时复用画布。
-let woodCanvas: HTMLCanvasElement | undefined;
+const woodCanvas = new Map<string, HTMLCanvasElement>();
 function wood() {
-  if (woodCanvas) return woodCanvas;
+  const hit = woodCanvas.get(theme.id); if (hit) return hit;
   const c = document.createElement('canvas'); c.width = c.height = 1024;
-  const x = c.getContext('2d')!;
-  // 坐标纸桌面：和 2D 同一种纸，切换时不换世界
-  x.fillStyle = '#f6f2e8'; x.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i <= 64; i++) { x.fillStyle = i % 8 ? '#efe9db' : '#e2dac8'; x.fillRect(i * 16, 0, i % 8 ? 1 : 2, 1024); x.fillRect(0, i * 16, 1024, i % 8 ? 1 : 2); }
-  return woodCanvas = c;
+  const x = c.getContext('2d')!, T = theme.three;
+  // 坐标纸桌面：和 2D 同一种纸，切换时不换世界；暗夜是同样的网格换成深底细线
+  x.fillStyle = T.desk; x.fillRect(0, 0, 1024, 1024);
+  // 暗夜：只留稀疏的淡线（参考 Matheorems 的透视地面），不铺满网格
+  if (theme.style === 'manim') for (let i = 0; i <= 64; i += 8) { x.fillStyle = T.deskMajor; x.fillRect(i * 16, 0, 1, 1024); x.fillRect(0, i * 16, 1024, 1); }
+  else for (let i = 0; i <= 64; i++) { x.fillStyle = i % 8 ? T.deskLine : T.deskMajor; x.fillRect(i * 16, 0, i % 8 ? 1 : 2, 1024); x.fillRect(0, i * 16, 1024, i % 8 ? 1 : 2); }
+  woodCanvas.set(theme.id, c); return c;
 }
 // 箭杆和箭头都是网格，侧看、缩放后仍然有厚度。
 class SolidArrow extends THREE.Group {
@@ -59,18 +68,22 @@ function lookMesh(look: string, s: number, color: string) {
   else add(new RoundedBoxGeometry(s, s, s, 3, s * .06), '#c58a4a');
   return G;
 }
+const ROLL_Q = new THREE.Quaternion();
 function ballTexture(color: string) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d')!;
-  x.fillStyle = color; x.fillRect(0, 0, 256, 128); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 128); x.fillRect(128, 0, 64, 128);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d')!;
+  x.fillStyle = color; x.fillRect(0, 0, 512, 256);
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, 0, 14, 256); x.fillRect(498, 0, 14, 256); x.fillRect(242, 0, 28, 256);   // 一圈过两极的浅色带
+  x.fillStyle = 'rgba(255,255,255,.8)'; x.beginPath(); x.ellipse(128, 128, 20, 20, 0, 0, 7); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 export class Scene3D {
   private rollers = new Map<string, { mesh: THREE.Mesh; r: number }>();
+  private tethers: { g: GeoSurface; line: THREE.Mesh }[] = [];
   private extra = new THREE.Group();
   private ropeLines: { rope: NonNullable<SimResult['ropes']>[number]; line: THREE.Line }[] = [];
   /** 解析演示的矢量：箭头和标签只建一次，每帧只改位置和长度 */
   private scriptVecs: { arrow: SolidArrow; label: Label }[] = []; private pivots = new Set<string>();
-  private scriptMat = new THREE.LineBasicMaterial({ color: '#1b2a33' });
+  private scriptMat = new THREE.LineBasicMaterial({ color: mapColor('#1b2a33') });
   private lastSnap?: Snapshot;
   /** 物体在画布上的位置（CSS 像素），给标注和点击用 */
   screenOf(id: string): [number, number] | null {
@@ -119,6 +132,7 @@ export class Scene3D {
   private status = document.createElement('div');
 
   constructor(private element: HTMLElement) {
+    if (/[?&]qa\b/.test(location.search)) (window as unknown as { __scene3d: unknown }).__scene3d = this;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     this.renderer.shadowMap.enabled = true;
@@ -126,8 +140,8 @@ export class Scene3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1;
-    this.scene.background = new THREE.Color(PAL.bg);
-    this.scene.fog = new THREE.Fog(PAL.bg, 30, 90);
+    this.scene.background = new THREE.Color(pal('bg'));
+    this.scene.fog = new THREE.Fog(pal('bg'), 30, 90);
     // 程序生成的室内环境光：不加外部贴图，让金属、玻璃有高光。
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.42; pmrem.dispose();
@@ -168,16 +182,20 @@ export class Scene3D {
   }
   /** 背面外扩的深色轮廓：任何角度都有一圈手绘式描边。 */
   private outline(mesh: THREE.Mesh, w: number, h: number, d: number) {
-    const e = this.frame.span * 0.003, hull = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: PAL.edge, side: THREE.BackSide }));
+    const e = this.frame.span * 0.003, hull = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: theme.three.edge, side: THREE.BackSide }));
     hull.scale.set(1 + 2 * e / w, 1 + 2 * e / h, 1 + 2 * e / d); hull.position.copy(mesh.position); mesh.parent!.add(hull);
   }
   private edges(mesh: THREE.Mesh, angle = 30, opacity = 0.6) {
-    const line = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, angle), new THREE.LineBasicMaterial({ color: PAL.edge, transparent: true, opacity }));
+    const line = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, angle), new THREE.LineBasicMaterial({ color: theme.three.edge, transparent: true, opacity: theme.three.flat ? Math.max(opacity, .55) : opacity }));
     line.position.copy(mesh.position); line.rotation.copy(mesh.rotation); mesh.parent!.add(line);
   }
   private box(w: number, h: number, d: number, color: string, parent: THREE.Object3D, round = false) {
     const geo = round ? new RoundedBoxGeometry(Math.max(w, 1e-6), Math.max(h, 1e-6), Math.max(d, 1e-6), 3, Math.min(w, h, d) * 0.12) : new THREE.BoxGeometry(w, h, d);
-    return this.mesh(geo, material(color), parent);
+    const m = this.mesh(geo, material(color), parent);
+    // 暗夜：每个实体都带一圈细亮边（挂在物体自己身上，跟着它移动旋转）
+    // 线框按同尺寸的方盒取棱（圆角盒是平滑曲面，取不出棱），比实体略大一圈，不会被实体（有的带深度偏移）遮住
+    if (theme.three.flat) { const e = Math.min((this.frame?.span ?? 1) * 0.0015, Math.min(w, h, d) * 0.02), line = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(Math.max(w, 1e-6), Math.max(h, 1e-6), Math.max(d, 1e-6))), new THREE.LineBasicMaterial({ color: theme.three.edge, transparent: true, opacity: theme.three.edgeOpacity })); line.scale.set(1 + 2 * e / Math.max(w, 1e-6), 1 + 2 * e / Math.max(h, 1e-6), 1 + 2 * e / Math.max(d, 1e-6)); m.add(line); }
+    return m;
   }
   private label(text: string, parent: THREE.Object3D, pos = new THREE.Vector3(), cls = ''): Label {
     const anchor = new THREE.Object3D(); anchor.position.copy(pos); parent.add(anchor);
@@ -197,11 +215,14 @@ export class Scene3D {
       }); group.clear();
     }
     geometries.forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); textures.forEach((t) => t.dispose());
-    this.labels = []; this.labelLayer.replaceChildren(); this.bodies.clear(); this.hosts.clear(); this.belts = []; this.springs.clear(); this.trails = [];
+    this.labels = []; this.labelLayer.replaceChildren(); this.bodies.clear(); this.hosts.clear(); this.belts = []; this.tethers = []; this.rollers.clear(); this.springs.clear(); this.trails = [];
   }
 
   prepare(sim: SimResult, w0: number, w1: number) {
     this.clear(); this.sim = sim; this.frame = fitFrame(sim, w0, w1);
+    // 主题：背景、雾、线色、环境光（切换主题后重新 prepare 即生效）
+    (this.scene.background as THREE.Color).set(theme.three.bg); (this.scene.fog as THREE.Fog).color.set(theme.three.bg);
+    this.scriptMat.color.set(mapColor('#1b2a33')); this.scene.environmentIntensity = theme.three.flat ? .3 : .42; this.key.intensity = 2.6 * theme.three.light;
     const f = this.frame; this.unit = 10 / f.span;
     this.model.scale.setScalar(this.unit);
     this.model.position.set(-(f.x0 + f.x1) / 2 * this.unit, -(f.y0 + f.y1) / 2 * this.unit, 0);
@@ -229,7 +250,7 @@ export class Scene3D {
     this.flatness = (c.x1 - c.x0) / Math.max(c.y1 - (horizontal ? c.y0 : floor), f.span * 0.05);
     const floorY = horizontal ? -f.size * this.unit * 0.62 : (floor + this.model.position.y / this.unit) * this.unit;
     const tex = new THREE.CanvasTexture(wood()); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(16, 16); tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    const table = this.mesh(new THREE.PlaneGeometry(320, 320), material('#ffffff', { map: tex, roughness: 0.5, metalness: 0 }), this.desk);
+    const table = this.mesh(new THREE.PlaneGeometry(320, 320), material('#ffffff', { map: tex, roughness: 0.5, metalness: 0, ...(theme.three.flat ? { roughness: .9 } : {}) }), this.desk);
     table.rotation.x = -Math.PI / 2; table.position.set(this.target.x, floorY, this.target.z); table.castShadow = false;
     // 光和阴影跟着场景走，阴影范围越紧越清楚。
     const reach = this.radius * 1.5; this.key.position.set(this.target.x - reach * 0.7, floorY + reach * 1.7, this.target.z + reach * 0.9); this.key.target.position.copy(this.target);
@@ -244,32 +265,48 @@ export class Scene3D {
   private buildSurfaces(floor: number) {
     const f = this.frame, width = f.size * (this.sim.geo.plane === 'horizontal' ? 1.2 : 3.6), thick = f.thick * 0.85;
     // 从轨道落到桌面的实心台体；填不了的位置用后方背板撑住。
-    const plan = supportPlan(this.sim, f, floor), plinth = material(PAL.plinth, { roughness: 0.62, metalness: 0 });
+    const plan = supportPlan(this.sim, f, floor), plinth = material(pal('plinth'), { roughness: 0.62, metalness: 0 });
     for (const ps of plan.fills) {
       const shape = new THREE.Shape(); ps.forEach((p, i) => i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1])); shape.closePath();
       const geo = new THREE.ExtrudeGeometry(shape, { depth: width * 0.9, bevelEnabled: false }); geo.translate(0, 0, -width * 0.45);
       this.edges(this.mesh(geo, plinth, this.model), 25, 0.55);
     }
     for (const b of plan.boards) {
-      const panel = this.box(b.x1 - b.x0, b.y1 - b.y0, f.thick, PAL.panel, this.model, true);
+      const panel = this.box(b.x1 - b.x0, b.y1 - b.y0, f.thick, pal('panel'), this.model, true);
       panel.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, -width / 2 - f.thick); this.edges(panel, 30, 0.7);
     }
     for (const g of this.sim.geo.surfaces) {
       const group = new THREE.Group(); this.model.add(group);
       if (g.host) { const list = this.hosts.get(g.host) ?? []; list.push(group); this.hosts.set(g.host, list); }
       const points = surfacePoints(g);
+      if (g.tether) {   // 绳或杆的约束不是轨道：只画悬点和绳（杆），和平面画法一致
+        const rod = g.tether === 'rod', w = f.size * (rod ? 0.16 : 0.05);
+        const pin = this.mesh(new THREE.SphereGeometry(f.size * 0.14, 20, 14), material('#1b2a33', { roughness: 0.5 }), group); pin.position.set(g.c![0], g.c![1], 0);
+        const line = this.mesh(new THREE.CylinderGeometry(w, w, 1, 12), material(rod ? '#8a5a24' : '#1b2a33', { roughness: 0.6 }), this.model); line.castShadow = false;
+        this.tethers.push({ g, line });
+        continue;
+      }
       if (g.kind === 'ground' || g.kind === 'seg') {
         const p: V2 = g.kind === 'ground' ? [f.x0 - f.span * 0.15, g.y!] : g.p0!;
         const q: V2 = g.kind === 'ground' ? [f.x1 + f.span * 0.15, g.y!] : g.p1!;
         const L = Math.hypot(q[0] - p[0], q[1] - p[1]), ang = Math.atan2(q[1] - p[1], q[0] - p[0]);
         const base = new THREE.Group(); base.position.set(p[0], p[1], 0); base.rotation.z = ang; group.add(base);
-        const slab = this.box(L, thick, g.kind === 'ground' ? width * 2.1 : width, g.belt !== undefined ? PAL.belt : g.kind === 'ground' ? PAL.mat : PAL.track, base, true);
+        // 竖直、光滑、有物体沿着走的直线只是一维运动的参考线（和平面画法同一条规则）：画细线，两端挡板画成地面和天花板，不画成墙
+        const guide = g.kind === 'seg' && !g.host && !g.rough && g.belt === undefined && g.rails === undefined && Math.abs(q[0] - p[0]) <= L * 1e-6 && this.sim.samples.some((sn) => Object.values(sn.bodies).some((b) => b.on === g.id));
+        if (guide) {
+          const rod = this.mesh(new THREE.CylinderGeometry(f.size * 0.03, f.size * 0.03, L, 8), new THREE.MeshBasicMaterial({ color: mapColor('#8f8a7c'), transparent: true, opacity: 0.55 }), base); rod.rotation.z = Math.PI / 2; rod.position.set(L / 2, 0, 0); rod.castShadow = false;
+          for (const [end, x] of [['start', 0], ['end', L]] as const) if (g.walls?.[end] !== undefined) {
+            const plate = this.box(thick, width * 2.4, width * 2.4, pal('mat'), base, true); plate.position.set(x + (end === 'start' ? -thick / 2 : thick / 2), 0, 0); this.edges(plate, 30, 0.5);
+          }
+          continue;
+        }
+        const slab = this.box(L, thick, g.kind === 'ground' ? width * 2.1 : width, g.belt !== undefined ? pal('belt') : g.kind === 'ground' ? pal('mat') : pal('track'), base, true);
         slab.position.set(L / 2, -thick / 2, 0); this.edges(slab, 30, 0.5);
         // 贴着地面的直线轨道和地面上表面重合：深度上让轨道略靠前，免得两个面抢着显示出条纹
         if (g.kind === 'seg') { const m = slab.material as THREE.MeshStandardMaterial; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
         if (g.belt !== undefined) {
           const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;
-          const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#4c6461'; ctx.fillRect(0, 0, 128, 128);
+          const ctx = canvas.getContext('2d')!; themeCanvas(ctx); ctx.fillStyle = '#4c6461'; ctx.fillRect(0, 0, 128, 128);
           ctx.fillStyle = '#8fa49b'; ctx.fillRect(0, 0, 8, 128); ctx.fillStyle = '#314b48'; ctx.fillRect(12, 0, 2, 128);
           const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(L / (f.size * 0.75), 1); tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
           const skin = this.mesh(new THREE.PlaneGeometry(L, width * 0.96), material('#ffffff', { map: tex }), base);
@@ -282,13 +319,13 @@ export class Scene3D {
           this.belts.push({ texture: tex, speed: g.belt, length: f.size * 0.75, rollers });
         }
         for (const [end, x] of [['start', 0], ['end', L]] as const) if (g.walls?.[end] !== undefined) {
-          const wall = this.box(thick * 1.3, f.size * 3, width * 1.15, PAL.wall, base, true); wall.position.set(x, f.size * 1.5, 0); this.edges(wall, 30, 0.6);
+          const wall = this.box(thick * 1.3, f.size * 3, width * 1.15, pal('wall'), base, true); wall.position.set(x, f.size * 1.5, 0); this.edges(wall, 30, 0.6);
         }
       } else if (g.side === 'tube') {
         const path = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], 0)));
         const radius = Math.max(f.body * 0.64, ...this.sim.geo.bodies.filter((b) => b.kind !== 'board').map((b) => b.L * 0.64));
         // 光滑玻璃：透明度低、环境高光强；不用环纹，只在真正的管口收一圈。
-        const glass = new THREE.MeshPhysicalMaterial({ color: '#a8e4ec', transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, specularIntensity: 1, envMapIntensity: 3.2 });
+        const glass = new THREE.MeshPhysicalMaterial({ color: mapColor('#a8e4ec'), transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, specularIntensity: 1, envMapIntensity: 3.2 });
         const tube = this.mesh(new THREE.TubeGeometry(path, 160, radius, 28, false), glass, group); tube.castShadow = false; tube.receiveShadow = false;
         const near = (a: V2, b: V2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < f.size * 0.2;
         const joined = (p: V2) => this.sim.geo.surfaces.some((o) => o !== g && o.side === 'tube' && [surfacePoints(o)[0], surfacePoints(o).at(-1)!].some((q) => near(p, q)));
@@ -308,7 +345,7 @@ export class Scene3D {
         }
         shape.closePath();
         const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelSize: thick * 0.12, bevelThickness: thick * 0.12, bevelSegments: 2, steps: 1 }); geo.translate(0, 0, -width / 2);
-        this.edges(this.mesh(geo, material(PAL.track), group), 30, 0.5);
+        this.edges(this.mesh(geo, material(pal('track')), group), 30, 0.5);
         // 两侧细边有体积，也让背面视角容易读出轨道宽度。
         for (const z of [-width / 2, width / 2]) {
           const path = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], z)));
@@ -316,7 +353,7 @@ export class Scene3D {
         }
       }
       for (const [id, p] of Object.entries(g.marks)) {
-        const dot = this.mesh(new THREE.SphereGeometry(f.size * 0.13, 12, 8), material(PAL.mark), group); dot.position.set(p[0], p[1], width / 2 + thick);
+        const dot = this.mesh(new THREE.SphereGeometry(f.size * 0.13, 12, 8), material(pal('mark')), group); dot.position.set(p[0], p[1], width / 2 + thick);
         this.label(id, group, new THREE.Vector3(p[0], p[1] - f.size * 0.35, width / 2 + thick), 'mark-label');
       }
     }
@@ -333,22 +370,22 @@ export class Scene3D {
       const group = new THREE.Group(); this.model.add(group);
       const pose = bodyPose(this.sim, f, g.id, this.sim.start), box = g.kind === 'board' ? hostBox(this.sim, g.id, f.size) : null;
       if (box) {
-        const glass = this.box(box.x1 - box.x0, box.y1 - box.y0, f.size * 4.4, PAL.box, group, true);
+        const glass = this.box(box.x1 - box.x0, box.y1 - box.y0, f.size * 4.4, pal('box'), group, true);
         glass.position.set((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, 0);
         (glass.material as THREE.MeshStandardMaterial).transparent = true; (glass.material as THREE.MeshStandardMaterial).opacity = 0.3; (glass.material as THREE.Material).depthWrite = false; glass.castShadow = false;
-        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(glass.geometry, 28), new THREE.LineBasicMaterial({ color: '#12303b', transparent: true, opacity: 0.9 })); edge.position.copy(glass.position); group.add(edge);
-        const foot = this.box(box.x1 - box.x0, f.thick, f.size * 4.4, PAL.board, group, true); foot.position.set((box.x0 + box.x1) / 2, box.y0 - f.thick / 2, 0); this.edges(foot, 30, 0.6);
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(glass.geometry, 28), new THREE.LineBasicMaterial({ color: mapColor('#12303b'), transparent: true, opacity: 0.9 })); edge.position.copy(glass.position); group.add(edge);
+        const foot = this.box(box.x1 - box.x0, f.thick, f.size * 4.4, pal('board'), group, true); foot.position.set((box.x0 + box.x1) / 2, box.y0 - f.thick / 2, 0); this.edges(foot, 30, 0.6);
       } else {
         if (g.kind === 'ball') { const ball = this.mesh(new THREE.SphereGeometry(pose.size / 2, 40, 28), material('#ffffff', { map: ballTexture(COLORS[i % COLORS.length]), metalness: 0.05, roughness: 0.32 }), group); this.rollers.set(g.id, { mesh: ball, r: pose.size / 2 }); this.outline(ball, pose.size, pose.size, pose.size); }
         else if (g.look && g.kind !== 'board') group.add(lookMesh(g.look, pose.size, COLORS[i % COLORS.length]));
         else {
           const d = g.kind === 'board' ? f.size * 3 : pose.size;
           const drawnLength = g.L ? pose.length : f.body;
-          const block = this.box(drawnLength, pose.size, d, g.kind === 'board' ? PAL.board : COLORS[i % COLORS.length], group, true);
+          const block = this.box(drawnLength, pose.size, d, g.kind === 'board' ? pal('board') : COLORS[i % COLORS.length], group, true);
           if (g.kind === 'board') this.edges(block, 30, 0.7); else this.outline(block, drawnLength, pose.size, d);
         }
         if (g.kind === 'board') for (const [side, x] of [['left', -g.L / 2], ['right', g.L / 2]] as const) if (g.walls?.[side] !== undefined && g.L <= f.span * 1.6) {
-          const wall = this.box(f.thick * 0.7, f.size * 2.2, f.size * 3, PAL.wall, group, true); wall.position.set(x, f.size, 0);
+          const wall = this.box(f.thick * 0.7, f.size * 2.2, f.size * 3, pal('wall'), group, true); wall.position.set(x, f.size, 0);
         }
       }
       // 接触处的柔和暗影补足环境光；抛体和管内物体不贴一块错误的地影。
@@ -358,10 +395,11 @@ export class Scene3D {
         contact.rotation.x = -Math.PI / 2; contact.position.y = -pose.size / 2 + f.size * 0.003; contact.castShadow = false; contact.receiveShadow = false;
       }
       const label = this.label(g.id, group, box ? new THREE.Vector3((box.x0 + box.x1) / 2, box.y1 + f.size * 0.4, f.size * 2.5) : new THREE.Vector3(0, pose.size * 0.75 + f.size * 0.75, pose.size * 0.6), 'body-label');
-      const velocity = new SolidArrow(MEANING.velocity, f.size * 0.05);
+      const thin = theme.style === 'manim' ? .028 : .05;   // 暗夜：箭头细一些
+      const velocity = new SolidArrow(MEANING.velocity, f.size * thin);
       label.node.style.setProperty('--body-color', COLORS[i % COLORS.length]);
       const dot = document.createElement('i'); dot.className = 'body-dot'; label.node.prepend(dot);
-      const force = new SolidArrow(MEANING.resultant, f.size * 0.05);
+      const force = new SolidArrow(MEANING.resultant, f.size * thin);
       this.model.add(velocity, force);
       const vLabel = this.label('', this.model, new THREE.Vector3(), 'vector-label velocity-label');
       const fLabel = this.label('', this.model, new THREE.Vector3(), 'vector-label force-label');
@@ -388,7 +426,7 @@ export class Scene3D {
     const f = this.frame; this.extra.clear(); this.model.add(this.extra); this.ropeLines = []; this.scriptVecs = []; this.pivots.clear();
     for (const c of this.sim.fields ?? []) { const p = this.mesh(new THREE.SphereGeometry(f.span * .05, 40, 28), material(color, { roughness: .5 }), this.model); p.position.set(c.x, c.y, 0); }
     for (const rope of this.sim.ropes ?? []) {
-      const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#1b2a33' })); this.model.add(line); this.ropeLines.push({ rope, line });
+      const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: mapColor('#1b2a33') })); this.model.add(line); this.ropeLines.push({ rope, line });
       for (const p of rope.via) { const w = this.mesh(new THREE.CylinderGeometry(f.size * .34, f.size * .34, f.size * .22, 28), material('#dfe6e6', { metalness: .35 }), this.model); w.rotation.x = Math.PI / 2; w.position.set(p[0], p[1], 0); }
     }
   }
@@ -413,7 +451,7 @@ export class Scene3D {
     if (!s.script) return;
     // 线（轨迹、绳）每帧重画，先释放上一帧的几何体，不然会越积越多
     for (const o of [...this.extra.children]) { const l = o as THREE.Line; if (l.isLine && l.userData.frame) { l.geometry.dispose(); (l.material as THREE.Material).dispose(); this.extra.remove(l); } }
-    const add = (pts: number[][], color = '#1b2a33') => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2] ?? 0))), new THREE.LineBasicMaterial({ color })); l.userData.frame = true; this.extra.add(l); };
+    const add = (pts: number[][], color = '#1b2a33') => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2] ?? 0))), new THREE.LineBasicMaterial({ color: mapColor(color) })); l.userData.frame = true; this.extra.add(l); };
     for (const c of s.script.curves) add(c.pts, '#7c8c94');
     for (const l of s.script.links) {
       add([l.a, l.b]);
@@ -423,7 +461,8 @@ export class Scene3D {
     const vs = s.script.vectors.filter((v) => s.bodies[v.on]), big = Math.max(1e-9, ...vs.map((v) => Math.hypot(v.v[0], v.v[1], v.v[2]))), k = f.span * .26 / big;
     while (this.scriptVecs.length < vs.length) { const i = this.scriptVecs.length, kind = vs[i].kind, arrow = new SolidArrow(kind === 'velocity' ? MEANING.velocity : /F合|ΣF/.test(vs[i].label??'') ? MEANING.resultant : MEANING.force, f.span * .006); this.model.add(arrow); this.scriptVecs.push({ arrow, label: this.label('', this.model, new THREE.Vector3(), `vector-label ${kind === 'velocity' ? 'velocity-label' : 'force-label'}`) }); }
     this.scriptVecs.forEach((sv, i) => {
-      const v = vs[i]; sv.arrow.visible = !!v; sv.label.node.style.visibility = v ? '' : 'hidden'; if (!v) return;
+      const v = vs[i], shown = !!v && (v.kind === 'velocity' ? this.flags.velocity : this.flags.force);   // 速度、受力开关关掉就不画
+      sv.arrow.visible = shown; sv.label.node.style.visibility = shown ? '' : 'hidden'; if (!shown) return;
       const b = s.bodies[v.on], m = Math.hypot(v.v[0], v.v[1], v.v[2]); if (m < 1e-9) { sv.arrow.visible = false; return; }
       const L = m * k, dir = new THREE.Vector3(v.v[0], v.v[1], v.v[2]).normalize();
       sv.arrow.position.set(b.x, b.y, b.z ?? 0); sv.arrow.setDirection(dir); sv.arrow.setLength(L, Math.min(L * .35, f.span * .04), f.span * .025);
@@ -434,6 +473,11 @@ export class Scene3D {
     if (!this.sim) return;
     const f = this.frame; this.lastSnap = s; this.drawExtras(s);
     for (const [host, groups] of this.hosts) { const b = s.bodies[host]; if (b) groups.forEach((g) => g.position.set(b.x, b.y, 0)); }
+    for (const { g, line } of this.tethers) {
+      const id = this.sim.geo.bodies.find((b) => s.bodies[b.id]?.on === g.id)?.id; line.visible = !!id; if (!id) continue;
+      const o = offsetOf(g, s), a = new THREE.Vector3(g.c![0] + o[0], g.c![1] + o[1], 0), c = bodyPose(this.sim, f, id, s).c, b = new THREE.Vector3(c[0], c[1], s.bodies[id].z ?? 0), d = b.clone().sub(a), L = d.length();
+      line.position.copy(a).addScaledVector(d, 0.5); line.scale.set(1, Math.max(L, 1e-6), 1); line.quaternion.setFromUnitVectors(Y, d.multiplyScalar(1 / Math.max(L, 1e-9)));
+    }
     for (const belt of this.belts) { belt.texture.offset.x = -s.t * belt.speed / belt.length; belt.rollers.forEach((r) => r.rotation.y = -s.t * belt.speed / (f.thick * 0.55)); }
     const stage = this.sim.stages.find((st) => s.t >= st.t0 - 1e-9 && s.t < st.t1 - 1e-9);
     for (const g of this.sim.geo.bodies) {
@@ -444,7 +488,7 @@ export class Scene3D {
         const z = (b.z ?? 0) + Math.max(pose.size, f.size) * 0.65;
       }
       v.group.position.set(box ? b.x : pose.c[0], box ? b.y : pose.c[1], b.z ?? 0); v.group.rotation.z = box ? 0 : pose.ang;
-      const roller = this.rollers.get(g.id); if (roller) roller.mesh.rotation.z = -(b.s ?? b.x) / Math.max(roller.r, 1e-6);
+      const roller = this.rollers.get(g.id); if (roller) { const q = rollAt(this.sim, f, g.id, s.t).q; roller.mesh.quaternion.set(q[0], q[1], q[2], q[3]).premultiply(ROLL_Q.copy(v.group.quaternion).invert()); }   // 朝向是世界里的朝向，抵消掉物体组随轨道的倾斜
       if (this.sim.geo.plane === 'horizontal' && g.kind === 'ball') v.group.position.z = (pose.size - f.size) / 2;
       const center = box ? new THREE.Vector3(b.x + (box.x0 + box.x1) / 2, b.y + (box.y0 + box.y1) / 2, f.size * 2.5) : new THREE.Vector3(pose.c[0], pose.c[1], (b.z ?? 0) + Math.max(pose.size, f.size) * 0.9);
       const visible = center.x > f.x0 - f.span * 0.35 && center.x < f.x1 + f.span * 0.35 && center.y > f.y0 - f.span * 0.35 && center.y < f.y1 + f.span * 0.35;
@@ -557,7 +601,7 @@ export class Scene3D {
     this.drawForces(width, height, [...objects, ...occupied]);
   }
   private drawForces(width: number, height: number, occupied: Rect[]) {
-    const d = Math.min(devicePixelRatio || 1, 2), canvas = this.forceLayer, g = canvas.getContext('2d')!;
+    const d = Math.min(devicePixelRatio || 1, 2), canvas = this.forceLayer, g = canvas.getContext('2d')!; themeCanvas(g);
     if (canvas.width !== Math.round(width*d) || canvas.height !== Math.round(height*d)) { canvas.width = Math.round(width*d); canvas.height = Math.round(height*d); }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, width, height);
     this.qa = { mode: '3d', w: width, h: height, forceArrows: [], nameDots: this.sim.geo.bodies.map((b, i) => ({ id: b.id, color: COLORS[i % COLORS.length] })), texts: [] };

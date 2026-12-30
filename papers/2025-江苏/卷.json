@@ -1,0 +1,142 @@
+{
+ "name": "2025 江苏",
+ "title": "2025 年高考物理（江苏卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "新能源汽车制动的加速度",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "可拆变压器的匝数比",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "冰箱贴磁感线的疏密与磁感应强度",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "旋转杯的合运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "LC 振荡回路的电流图象",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "瓶塞跳出，瓶内气体绝热膨胀",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "肥皂泡亮环中的激光",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "分子速率分布图像",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "单选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "平行板电容器与电场力做功",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "单选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹簧、碰撞",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "验证机械能守恒定律——钢球滚下斜槽",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "计算",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光电效应与截止频率",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "匀强电场中的斜上抛与斜下抛",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "两列钢球间的玻璃球多次弹性碰撞",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆筒式磁力耦合器",
+   "sec": "电磁感应",
+   "state": "engine"
+  }
+ ]
+}

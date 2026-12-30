@@ -1,0 +1,142 @@
+{
+ "题目": "一列简谐横波沿 x 轴正方向传播，波速为 2 m/s，t=0 时刻的波形如图所示：波长 4 m，振幅 5 cm，波峰在 x=1 m 处。P 是平衡位置在 x=2 m 处的质点。求：(1) 波的周期；(2) 从 t=0 开始，P 第一次到达波峰的时刻；(3) t=2.5 s 时 P 的位移。",
+ "回答": {
+  "stem": "一列简谐横波沿 $x$ 轴正方向传播，波速为 $2\\ \\mathrm{m/s}$，$t=0$ 时刻的波形如图所示：波长 $4\\ \\mathrm m$，振幅 $5\\ \\mathrm{cm}$，波峰在 $x=1\\ \\mathrm m$ 处。$P$ 是平衡位置在 $x=2\\ \\mathrm m$ 处的质点。",
+  "idea": "波峰以波速向右平移，质点只在平衡位置上下振动。",
+  "params": {
+   "lam": [
+    4,
+    "m",
+    "波长 4 m"
+   ],
+   "A": [
+    0.05,
+    "m",
+    "振幅 5 cm"
+   ],
+   "vb": [
+    2,
+    "m/s",
+    "波速 2 m/s"
+   ]
+  },
+  "scene": {
+   "surfaces": [],
+   "bodies": [],
+   "wave": {
+    "range": [
+     0,
+     8
+    ],
+    "duration": 6,
+    "sources": [
+     {
+      "id": "波",
+      "crest": 1,
+      "A": "A",
+      "lambda": "lam",
+      "v": "vb",
+      "dir": 1
+     }
+    ],
+    "points": [
+     {
+      "id": "P",
+      "x": 2
+     }
+    ]
+   }
+  },
+  "asks": [
+   {
+    "id": "1",
+    "text": "波的周期",
+    "think": [
+     "由波长和波速求周期。"
+    ],
+    "expr": "val(T)",
+    "answer": 2,
+    "unit": "s"
+   },
+   {
+    "id": "2",
+    "text": "从 $t=0$ 开始，$P$ 第一次到达波峰的时刻",
+    "think": [
+     "$x=1\\ \\mathrm m$ 处的波峰传到 $P$，$P$ 就到达波峰。"
+    ],
+    "at": {
+     "event": "when",
+     "expr": "val(vy_P)",
+     "dir": -1,
+     "n": 1
+    },
+    "expr": "t",
+    "answer": 0.5,
+    "unit": "s",
+    "focus": {
+     "body": "P",
+     "label": "t"
+    }
+   },
+   {
+    "id": "3",
+    "text": "$t=2.5\\ \\mathrm s$ 时 $P$ 的位移",
+    "think": [
+     "和第一次到波峰隔了一个周期。"
+    ],
+    "at": {
+     "event": "time",
+     "t": 2.5
+    },
+    "expr": "val(y_P)",
+    "answer": 0.05,
+    "unit": "m",
+    "plot": {
+     "x": "t",
+     "y": "val(y_P)",
+     "xLabel": "t / s",
+     "yLabel": "y / m"
+    }
+   }
+  ],
+  "solution": {
+   "1": [
+    {
+     "say": "由波速、波长求周期。",
+     "tex": "T=\\frac{\\lambda}{v}=2\\ \\mathrm s",
+     "at": {
+      "event": "start"
+     }
+    }
+   ],
+   "2": [
+    {
+     "say": "离 $P$ 最近的波峰从 $x=1\\ \\mathrm m$ 向右传到 $x=2\\ \\mathrm m$。",
+     "tex": "t_1=\\frac{\\Delta x}{v}=0.5\\ \\mathrm s",
+     "at": {
+      "event": "time",
+      "t": 0.5
+     },
+     "check": {
+      "at": {
+       "event": "time",
+       "t": 0.5
+      },
+      "expr": "val(y_P)",
+      "value": "A"
+     }
+    }
+   ],
+   "3": [
+    {
+     "say": "再过一个周期，$P$ 又回到波峰。",
+     "tex": "t_1+T=2.5\\ \\mathrm s\\Rightarrow y=5\\ \\mathrm{cm}",
+     "at": {
+      "event": "time",
+      "t": 2.5
+     }
+    }
+   ]
+  }
+ }
+}

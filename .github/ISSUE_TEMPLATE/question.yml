@@ -1,0 +1,16 @@
+name: 题库里的题有问题
+description: 画面不对、答案不对、讲解看不懂、打不开
+body:
+  - type: input
+    id: where
+    attributes:
+      label: 哪道题、哪一问
+      description: 把网址粘贴过来最方便。播放器左栏的“反馈”按钮会自动填好这些。
+      placeholder: 2025-浙江6月 第 18 题 (3)
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: 哪里不对
+      placeholder: 小球应该在 C 点离开轨道，画面里一直贴着走。
+    validations: { required: true }

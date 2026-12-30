@@ -1,0 +1,122 @@
+{
+ "name": "2026 广东",
+ "title": "2026 年高考物理（广东卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核钟激光的频率与波长",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "静电卡盘吸附晶片",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "交流电压波形",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "足球队员接应传球的速度与加速度",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "月球坑上空的平抛着陆",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "卫星的引力差值之比",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "四球双绳绕中点转动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "锥形光纤检测液体中的气泡",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "长方体电子磁谱仪",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测量薄膜压缩时间",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "棉花回潮率——弹簧劲度系数与棉花电阻测量",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "空气垫气室的充气、挤压与升温",
+   "sec": "热学",
+   "state": "engine"
+  }
+ ]
+}

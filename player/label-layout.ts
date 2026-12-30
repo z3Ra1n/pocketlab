@@ -60,23 +60,32 @@ function searchSpace(label: Rect, obstacles: Rect[], width: number, height: numb
 }
 
 export function placeLabel(label: Rect, obstacles: Rect[], width: number, height: number, tip?: [number,number]): Rect | undefined {
+  // 文字只放在画布里面，画布外的障碍（伸出去很远的轨道、场线）挡不着它
+  const inside = obstacles.filter((o) => { const x = o.x; return x + o.w / 2 > -3 && x - o.w / 2 < width + 3 && o.y + o.h / 2 > -3 && o.y - o.h / 2 < height + 3; });
   const bound = (r: Rect) => ({ ...r, x: Math.max(r.w / 2 + 8, Math.min(width - r.w / 2 - 8, r.x)), y: Math.max(r.h / 2 + 44, Math.min(height - r.h / 2 - 60, r.y)) });
-  const free = (r: Rect) => r.w + 16 <= width && r.h + 104 <= height && !obstacles.some((b) => overlaps(r, b));
+  const free = (r: Rect) => r.w + 16 <= width && r.h + 104 <= height && !inside.some((b) => overlaps(r, b));
   const preferred = bound(label);
   // 投影到可用边界后的首选位置已是最短移动；没有更近的箭头目标时可直接返回。
   if ((!tip || distanceToBox(preferred, tip) === 0) && free(preferred)) return preferred;
-  const candidates = [label];
-  for (const r of obstacles) {
-    candidates.push({ ...label, y: r.y - (r.h + label.h) / 2 - 5 }, { ...label, y: r.y + (r.h + label.h) / 2 + 5 },
-      { ...label, x: r.x - (r.w + label.w) / 2 - 5 }, { ...label, x: r.x + (r.w + label.w) / 2 + 5 });
-  }
-  const seen = new Set<string>();
+  // 障碍先按 64 像素的格子分好，试一个位置时只看它碰到的那几格
+  const cell = (v: number, max: number) => Math.floor(Math.max(0, Math.min(v, max)) / 64), cols = cell(width, width) + 1, grid: Rect[][] = [];
+  for (const o of inside) { const x = o.x, x1 = cell(x + o.w / 2 + 3, width), y1 = cell(o.y + o.h / 2 + 3, height); for (let gy = cell(o.y - o.h / 2 - 3, height); gy <= y1; gy++) for (let gx = cell(x - o.w / 2 - 3, width); gx <= x1; gx++) (grid[gy * cols + gx] ??= []).push(o); }
+  const clear = (r: Rect) => { if (r.w + 16 > width || r.h + 104 > height) return false; const x1 = cell(r.x + r.w / 2, width), y1 = cell(r.y + r.h / 2, height); for (let gy = cell(r.y - r.h / 2, height); gy <= y1; gy++) for (let gx = cell(r.x - r.w / 2, width); gx <= x1; gx++) if (grid[gy * cols + gx]?.some((b) => overlaps(r, b))) return false; return true; };
+  const score = (r: Rect) => ({ r, near: tip ? distanceToBox(r, tip) : 0, move: Math.hypot(r.x - label.x, r.y - label.y) });
+  const all = [score(preferred)], left = label.w / 2 + 5, up = label.h / 2 + 5;
+  for (const o of obstacles) { const x = o.x, dx = o.w / 2 + left, dy = o.h / 2 + up;
+    all.push(score(bound({ ...label, y: o.y - dy })), score(bound({ ...label, y: o.y + dy })), score(bound({ ...label, x: x - dx })), score(bound({ ...label, x: x + dx }))); }
   // 先按原有优先级排序，再按序检查碰撞，和“先全部筛选再排序”选中同一个位置。
   // 大量轨道线段会产生相同的边界候选，只保留最早出现的一份以维持同分时的顺序。
-  return candidates.map(bound).filter((r) => { const key = `${r.x},${r.y}`; if (seen.has(key)) return false; seen.add(key); return true; })
-    .map((r) => ({ r, near: tip ? distanceToBox(r, tip) : 0, move: Math.hypot(r.x-label.x, r.y-label.y) }))
-    .sort((a, b) => a.near-b.near || a.move-b.move).find(({ r }) => free(r))?.r
-    ?? (tip ? searchSpace(label, obstacles, width, height, label, tip, Infinity, Infinity, 44, 60) : undefined);
+  const pick = (list: typeof all) => {
+    const seen = new Set<string>();
+    return list.filter(({ r }) => { const key = `${r.x},${r.y}`; if (seen.has(key)) return false; seen.add(key); return true; })
+      .sort((a, b) => a.near - b.near || a.move - b.move).find(({ r }) => clear(r))?.r;
+  };
+  // 候选分两批：离得近的几乎总能放下，场线、轨道线段多到几千段时不必把全部候选都排序
+  const R = 120, close = (c: (typeof all)[number]) => (tip ? c.near : c.move) <= R;
+  return pick(all.filter(close)) ?? pick(all.filter((c) => !close(c)))
+    ?? (tip ? searchSpace(label, inside, width, height, label, tip, Infinity, Infinity, 44, 60) : undefined);
 }
 
 /** 箭头标签：先保留上一帧的相对位置；被挤占时先在附近小步找空位，再换侧。 */
@@ -100,5 +109,8 @@ export function placeStableLabel(label: Rect, obstacles: Rect[], width: number, 
   // 普通空位留出浮点余量；只有它们都放不下时，才用恰好相切的窄空隙。
   return searchSpace(label, obstacles, width, height, previous ?? label, tip, 30)
     ?? searchSpace(label, obstacles, width, height, previous ?? label, tip, 42)
-    ?? searchSpace(label, obstacles, width, height, previous ?? label, tip, 42, Infinity, 4, 4, 1);
+    ?? searchSpace(label, obstacles, width, height, previous ?? label, tip, 42, Infinity, 4, 4, 1)
+    // 箭头尖附近 42 像素内都挤满时，按距离一圈圈往外找（70、110 像素），不直接跳到很远的空位，免得名字看着像别的箭头的
+    ?? searchSpace(label, obstacles, width, height, previous ?? label, tip, 70)
+    ?? searchSpace(label, obstacles, width, height, previous ?? label, tip, 110);
 }

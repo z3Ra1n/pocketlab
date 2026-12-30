@@ -3,6 +3,7 @@ import type { AskResult } from '../engine/solve.ts';
 export type VerifyState = 'engine' | 'algebra' | 'ai' | 'mismatch';
 /** 比对失败优先；代入一致但 ok 留空的结论仍不授予核验标记。 */
 export function verifyState(a: Pick<AskResult, 'ok' | 'verified' | 'source'>): VerifyState {
+  if (a.source === 'unavailable') return 'ai';   // 引擎没读到数：没有可比的，不能说和答案不一样
   if (a.ok === false) return 'mismatch';
   if (a.verified) return 'engine';
   if ((a.source === 'algebra' || a.source === 'custom') && a.ok === true) return 'algebra';

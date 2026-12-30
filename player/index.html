@@ -1,108 +1,201 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f2efe8" />
-  <title>难题动起来</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c4372c'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fff7ee' font-family='Songti SC,serif' font-weight='700'%3E%E5%8A%A8%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./style.css" />
+<meta charset="utf-8">
+<script>/* 播放器以前在这个地址：旧链接（?lib=…、?job=… 等）转到 play.html */if (/[?&](lib|job|mine|local|paste|qa|thumb)\b/.test(location.search)) location.replace('play.html' + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>难题动起来</title>
+<meta name="description" content="把高中物理压轴题一问一问放出来看。物理引擎按题目条件独立算一遍，再和标准答案核对；算不了的，直接标明。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect width='22' height='22' rx='6' fill='%231f2326'/%3E%3Crect x='5' y='12' width='12' height='2' fill='%23f5f4f0' transform='rotate(-28 11 13)'/%3E%3Ccircle cx='13.5' cy='8.5' r='2.5' fill='%23e06a50'/%3E%3C/svg%3E" />
+<link rel="stylesheet" id="webfont" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" media="print">
+<script>{ const f = document.getElementById('webfont'), on = () => { f.media = 'all'; }; if (f.sheet) on(); else f.onload = on; }</script>
+<script>try { var t = localStorage.getItem('nanti-theme'); if (t === 'night') document.documentElement.dataset.theme = 'night'; } catch (e) {}</script>
 </head>
 <body>
-  <div class="app">
-    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" aria-label="拖动调整左右两栏宽度，双击恢复" title="拖动调整宽度，双击恢复"></div>
-    <header class="bar">
-      <div class="brand"><span class="seal" aria-hidden="true">动</span><h1>难题动起来</h1></div>
-      <button id="libBtn" class="lib-btn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7.5L13 5v8.5H3z M10.5 2.5V5H13 M5.5 8h5 M5.5 10.5h5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg><span id="libName">选一道题</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button id="addBtn" class="primary"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>放题进来</span></button>
-    </header>
+<nav class="nav" id="nav">
+  <a class="logo" href="#/"><i></i>难题动起来</a>
+  <a class="nl" href="#/library">题库</a>
+  <a class="nl" href="#/put">放题</a>
+  <a class="nl" href="#/mine">我的题目</a>
+  <span class="grow"></span>
+  <button class="theme" id="themeBtn"></button>
+  <a class="nl only-local" href="#/settings" id="setLink">设置</a>
+  <a class="nl" href="https://github.com/z3Ra1n/nanti-dongqilai" target="_blank" rel="noopener">GitHub</a>
+  <i class="nav-ind" id="navInd" aria-hidden="true"></i>
+</nav>
 
-    <main class="stage" aria-label="运动过程">
-      <div class="stage-head">
-      <div class="toolbar">
-        <details id="noAnimation" class="no-animation" hidden><summary>这道题没有动画</summary><span id="noAnimationReason"></span></details>
-        <span id="nowText" class="now"><span id="nowStep" hidden></span><span id="nowMessage"></span></span><span id="keyHint" hidden></span>
-        <details id="lettersNote" class="letters-note" hidden><summary>字母题 · 画面里的数是示例</summary><p>题目没有给数，下面的数是为了能演示随便取的，答案以式子为准。</p></details>
-        <div class="tb-right">
-          <div class="chips" id="sceneOptions" role="group" aria-label="画面上显示">
-            <label class="chip"><input type="checkbox" id="velocityToggle" checked /><i class="dot blue"></i>速度</label>
-            <label class="chip"><input type="checkbox" id="forceToggle" /><i class="dot amber"></i>受力</label>
-            <label class="chip"><input type="checkbox" id="trailToggle" checked /><i class="dot gray"></i>轨迹</label>
-            <label class="chip" title="所求物体旁边的结构太小时，在角上放大那一块"><input type="checkbox" id="insetToggle" /><i class="dot purple"></i>放大镜</label>
-            <label class="chip" id="predictChip" title="有预测题的小问：先选一个预测，再看动画"><input type="checkbox" id="predictToggle" /><i class="dot red"></i>先预测</label>
-          </div>
-          <div class="seg" id="altSeg" role="group" aria-label="画法" hidden><button data-alt="real">实物</button><button data-alt="plan">电路图</button></div>
-          <div class="tools">
-            <button id="chartBtn" class="tool" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5v11h11 M4.5 10.5l3-3.5 2.5 2 3.5-4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>图像</span></button>
-            <button id="tryBtn" class="tool" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h7 M12.5 4.5h1 M2.5 11.5h2 M7.5 11.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11" cy="4.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="11.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>改条件</span></button>
+<!-- 首页 -->
+<section class="page" id="p-home">
+  <div class="wrap">
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">高中物理 · 压轴题</span>
+        <h1>把压轴题<br><em>一问一问</em>放出来看。</h1>
+        <p class="lead">压轴题难，常常难在脑子里放不出那个过程：小球什么时候离开轨道，木板和物块什么时候共速，粒子在两个磁场里怎么绕。<br>在这里，每道题按小问动起来。能模拟的，物理引擎独立算一遍再和答案比；算不了的，直接标明。</p>
+        <div class="ctas only-local"><a class="btn red" href="#/put">放一道题</a><a class="btn ghost" href="#/library">先看题库 <span class="arr">→</span></a></div>
+        <div class="ctas only-web"><a class="btn red" href="#/library">看题库</a><a class="btn ghost" href="#/put">放一道自己的题 <span class="arr">→</span></a></div>
+        <div class="note only-local">源码公开 · 非商用免费 · 接你自己的 AI 接口 · 题目和 API key 只存在你的电脑上</div>
+        <div class="note only-web">源码公开 · 非商用免费 · 不用注册 · 放进来的题只存在这个浏览器里，不上传</div>
+      </div>
+      <figure class="stage-wrap">
+        <div class="stage"><canvas class="demo"></canvas>
+          <div class="qa" id="demoQa">
+            <div class="qa-row" data-q="1"><span class="qn">第 1 问</span><span class="qt">滑到斜面底端时的速度</span><span class="qv"><i class="k">v</i> = 4.90 m/s</span><span class="badge ok">引擎核验</span></div>
+            <div class="qa-row" data-q="2"><span class="qn">第 2 问</span><span class="qt">在水平面上滑行的距离</span><span class="qv"><i class="k">x</i> = 3.00 m</span><span class="badge ok">引擎核验</span></div>
           </div>
         </div>
-      </div>
-      <p id="forceScaleNote" class="force-scale-note" hidden>短箭头长度为示意，其余受力箭头按同一比例；合并标注列出了施力物体。</p>
-      <div id="repairGuide" class="repair-guide" hidden><span>讲解已经可以看了。想让它动起来：把修改提示发回给 AI，再把新回复粘贴进来。</span><div><button id="copyRepair">复制修改提示</button><button id="replaceReply">粘贴新回复</button></div><p id="repairAttemptNotice" hidden></p></div>
-      </div>
-      <div id="scene">
-        <div id="lessonImage" class="lesson-image" hidden><img alt="题目截图" hidden /><label class="image-empty"><input type="file" accept="image/*" hidden />把题目截图放到这里，对照着看讲解</label><button class="image-reset" hidden>复位题图</button></div>
-        <div id="sceneLoading" class="scene-loading" hidden><span class="spin"></span><strong>正在计算这道题</strong><span>只有第一次需要等，算完会记住</span></div>
-        <div id="callout" class="callout" hidden></div>
-        <div id="readout" class="readout" hidden></div>
-        <details id="sceneNote" class="scene-note"><summary aria-label="立体画面说明">ⓘ</summary><span></span></details>
-        <div id="camBar" class="cam-bar" role="group" aria-label="画面缩放" hidden>
-          <button id="dimToggle" class="txt dim-toggle" aria-pressed="false" title="切到立体画面，可以拖动旋转" hidden><i class="sw" aria-hidden="true"></i>立体</button>
-          <span class="view-controls dim-seg" role="group" aria-label="视角" hidden><button data-view="front" class="txt" title="正对运动平面，角度不变形">正视</button><button data-view="angle" class="txt">斜视</button><button data-view="top" class="txt">俯视</button></span>
-          <button data-cam="in" title="放大（也可以滚轮或双指）" aria-label="放大"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-          <button data-cam="out" title="缩小" aria-label="缩小"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-          <button data-cam="wide" class="txt" title="看这一问的整段运动，不推近跟随" aria-pressed="false">全景</button>
-          <button data-cam="reset" class="txt" title="回到自动取景">复位</button>
-        </div>
-      </div>
-      <div id="panel" class="panel">
-        <section id="chartCard" class="chart-card"><svg id="chart" aria-label="物理量随时间变化的图" role="img"></svg></section>
-        <section id="tryCard" class="try-card" hidden><header><h3>改条件试试</h3><span class="hint" id="tryHint">松手后重算</span><button id="tryReset" class="link" hidden>恢复原题</button><p id="tryMsg"></p></header><div id="tryPanel"></div></section>
-      </div>
-      <div class="dock">
-        <button id="play" class="play" aria-label="播放" disabled></button>
-        <div class="evnav" role="group" aria-label="跳到转折点"><button id="evPrev" title="上一个转折点（相碰、共速、离开……）" aria-label="上一个转折点"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.5v9M12 3.5 6.5 8l5.5 4.5z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button><button id="evNext" title="下一个转折点" aria-label="下一个转折点"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3.5v9M4 3.5 9.5 8 4 12.5z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button></div>
-        <div class="timeline"><div id="track" class="track"></div><div class="rail"></div><div id="fill" class="fill"></div><div id="ticks" class="ticks"></div><span id="keyMark" class="key-mark" hidden></span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="拖动时间" disabled /></div>
-        <span id="clock" class="clock"></span>
-        <button id="speedBtn" class="seg speed" data-speed="1" aria-label="播放速度：中，点击切换">中</button>
-      </div>
-    </main>
+        <figcaption>示意动画。题库里的题都这样按小问播放：播到哪一问，就显示哪一问的结果和核验状态。</figcaption>
+      </figure>
+    </div>
 
-    <aside class="sheet" aria-label="题目和讲解">
-      <nav class="qnav" aria-label="小问"><button id="paperBtn" class="qpill" role="tab">题目</button><button id="allBtn" class="qpill all">全过程</button><div id="qs" class="qs" role="tablist"></div></nav>
-      <div id="verdict" class="verdict"></div>
-      <div class="sheet-scroll" id="sheetScroll">
-        <button id="paperToggle" class="paper-toggle" aria-controls="paper" aria-expanded="false" hidden><b>题干</b><span id="stemPreview" class="paper-preview"></span><span id="paperAction">展开</span></button>
-        <section id="paper" class="problem">
-          <p id="source" class="source"></p>
-          <div id="figure" class="figure" hidden></div>
-          <div id="stem" class="stem"></div>
-          <div id="options" class="paper-options"></div>
-          <div id="model" class="model" hidden></div>
-          <details id="knownBox" class="known"><summary>已知条件</summary><table id="known"></table></details>
-        </section>
-        <div id="idea" class="idea" hidden></div>
-        <section id="lesson" class="lesson" aria-live="polite"></section>
-      </div>
-      <footer id="caption" class="lesson-nav"></footer>
-    </aside>
+    <div class="goon" id="goonHome" hidden></div>
+    <div class="stats rv" id="stats"></div>
+
+    <div class="block rv">
+      <div class="block-head"><span class="kick">01</span><h2>怎么用</h2><span>三步，不用自己写任何格式</span></div>
+      <ol class="flow">
+        <li class="only-local"><span class="no">01</span><h3>拍题</h3><p>放上题目截图，贴上官方答案，板块自动认。</p></li>
+        <li class="only-web"><span class="no">01</span><h3>问 AI</h3><p>复制提示词，连同题目截图和官方答案，发给你常用的聊天 AI，免费的也行。</p></li>
+        <li class="only-local"><span class="no">02</span><h3>建模和核验</h3><p>AI 写出场景和解题步骤，物理引擎按题目条件独立算一遍，和答案、步骤里的数逐个比；没对上自动让 AI 改，最多 3 次。</p></li>
+        <li class="only-web"><span class="no">02</span><h3>贴回来核验</h3><p>把 AI 的整段回复贴回来，物理引擎按题目条件独立算一遍，和答案、步骤里的数逐个比；没对上会写好一段修改提示，发回给 AI 就行。</p></li>
+        <li><span class="no">03</span><h3>一问一问看</h3><p>按小问播放：速度、受力标在物体旁边，关键时刻停下来讲，每个结论标出核验状态。</p></li>
+      </ol>
+    </div>
+
+    <div class="block rv">
+      <div class="block-head"><span class="kick">02</span><h2>按板块找题</h2><a href="#/library">全部题库 →</a></div>
+      <div class="secs" id="homeSecs"></div>
+    </div>
+
+    <div class="block rv">
+      <div class="block-head"><span class="kick">03</span><h2>先看这几道</h2><span>点开就能逐问播放</span></div>
+      <div class="bento" id="examples"></div>
+    </div>
+
+    <div class="foot"><div class="foot-brand"><b>难题动起来</b><span>把高中物理压轴题一问一问放出来看 · 源码公开，非商用免费（CC BY-NC-SA 4.0）</span></div><span class="links"><a href="#/library">题库</a><a href="#/put">放题</a><a href="https://github.com/z3Ra1n/nanti-dongqilai" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/z3Ra1n/nanti-dongqilai/issues" target="_blank" rel="noopener">意见反馈</a></span></div>
   </div>
+</section>
 
-  <div id="libBox" class="overlay" hidden><section class="dialog library" role="dialog" aria-modal="true" aria-labelledby="libTitle">
-    <header><h2 id="libTitle">题库</h2><button id="libClose" class="close" aria-label="关闭"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
-    <div id="libTools" class="lib-tools"></div>
-    <div id="libList" class="lib-list"></div>
-  </section></div>
-  <div id="pasteBox" class="overlay" hidden><section class="dialog paste-dialog" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
-    <header><h2 id="pasteTitle">放一道题进来</h2><button id="pasteClose" class="close" aria-label="关闭"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
-    <div class="paste-body" id="pasteBody"><ol class="steps">
-      <li><b>放上题目截图</b><p class="paste-tip">建议放，看讲解时能对照；也可以跳过。</p><label id="drop" class="drop"><input type="file" id="imageFile" accept="image/*" hidden /><span id="dropText">点这里选图片，或直接粘贴截图</span><img id="dropImg" alt="题目截图" hidden /></label><button id="pasteNew" class="link" hidden>重新放一道题</button></li>
-      <li><b>复制提示词，连同截图和答案发给你的 AI</b><div id="topics" class="topics"></div><button id="copyPrompt">复制提示词</button></li>
-      <li><b>把 AI 的整段回复粘贴到这里</b><div id="pasteErr" class="paste-error" role="alert" hidden></div><textarea id="pasteText" rows="6" aria-label="AI 回复" placeholder="在这里粘贴 AI 的回复" spellcheck="false"></textarea></li>
-    </ol></div>
-    <footer><span>全部在你的浏览器里计算</span><button id="pasteRun" class="primary">开始演示</button></footer>
-  </section></div>
-  <script type="module" src="./main.ts"></script>
+<!-- 题库 -->
+<section class="page" id="p-library">
+  <div class="wrap lib">
+    <div class="welcome card" id="welcome" hidden><b>接口设置好了！</b>可以先看看已经做好的题；想放自己的题，点上方的“放题”。</div>
+    <div class="lib-head"><h1>题库</h1><span class="lib-count" id="libCount"></span><span class="grow"></span>
+      <label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg><input id="libQ" type="search" placeholder="搜题目、地区、年份…" aria-label="搜索题目"><kbd>/</kbd></label></div>
+    <div class="goon" id="goonLib" hidden></div>
+    <div class="catbar" id="libSecs" role="tablist" aria-label="板块"></div>
+    <div class="chips" id="libChips"></div>
+    <div id="libBody"></div>
+  </div>
+</section>
+
+<!-- AI 接口设置 -->
+<section class="page" id="p-settings">
+  <div class="wrap set-wrap">
+    <div class="page-head"><div><h1>AI 接口</h1><p class="sub2">只有“自动生成”需要它。设置只保存在这台电脑上。</p></div><div class="set-status" id="setStatus"></div></div>
+    <div class="set-grid">
+      <form class="card set-card" id="setForm">
+        <div class="f"><label>服务商</label><div class="prov" id="sProv" role="radiogroup"></div></div>
+        <div class="f"><label for="sKey">API key</label><input type="password" id="sKey" autocomplete="off" placeholder="sk-..."><div class="fhint" id="keyHint"></div></div>
+        <div class="f"><label for="sModel">模型</label>
+          <div class="row2"><input id="sModel" list="sModels" autocomplete="off" placeholder="模型名"><button type="button" class="btn ghost" id="sList">读取列表</button></div>
+          <datalist id="sModels"></datalist><div class="fnote" id="sModelNote"></div></div>
+        <details class="adv" id="sAdv"><summary>高级设置</summary>
+          <div class="f"><label for="sBase">接口地址（Base URL）</label><input id="sBase" autocomplete="off" placeholder="https://api.example.com/v1"><div class="fhint" id="baseHint"></div></div>
+          <label class="check"><input type="checkbox" id="sVision"> 模型能看图（不能的话，放题时要粘贴题目文字）</label>
+          <div class="f"><label for="sMax">最大输出长度（tokens）</label><input id="sMax" type="number" min="1024" step="1024"></div>
+        </details>
+        <div class="err" id="setErr"></div><div class="ok" id="setOk"></div>
+        <div class="acts"><button type="button" class="btn ghost" id="sTest">测试连接</button><button class="btn red" id="sSave">保存</button></div>
+      </form>
+      <aside class="side-notes">
+        <div class="note-card"><b>选哪个模型？</b><span>越强的推理（思考）模型越容易成功；想直接传截图，选能看图的模型。一道题大约用几万 tokens。</span></div>
+        <div class="note-card"><b>key 存在哪？</b><span>只存在这台电脑的 <code>server/data/settings.json</code>，只会发给你填的接口地址；换了地址要重新填。</span></div>
+        <div class="note-card"><b>不想花钱？</b><span>不用设置也能放题：<a href="#/put?mode=copy">复制提示词问免费的聊天 AI</a>；已经在用 Codex、Claude Code、Trae 这类工具，可以<a href="#/put?mode=agent">让它直接在文件夹里做</a>。</span></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- 放题 -->
+<section class="page" id="p-put" data-mode="api">
+  <div class="wrap put-wrap">
+    <div class="put-top"><div><h1>放一道题</h1><p class="sub2">题目 + 官方答案 → AI 建模 → 引擎逐问核对</p></div>
+      <div class="seg only-local" role="tablist" id="putSeg"><i class="pill"></i>
+        <button type="button" role="tab" id="tabApi" aria-selected="true"><svg viewBox="0 0 20 20"><path d="M11 2 4 11h5l-1 7 7-9h-5z"/></svg>自动生成</button>
+        <button type="button" role="tab" id="tabCopy" aria-selected="false"><svg viewBox="0 0 20 20"><rect x="6" y="6" width="10" height="11" rx="2"/><path d="M4 13V4a1 1 0 0 1 1-1h8"/></svg>复制提示词</button>
+        <button type="button" role="tab" id="tabAgent" aria-selected="false"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m6 8.5 2.5 2L6 12.5M10.5 12.5h3.5"/></svg>AI 编程工具</button></div>
+    </div>
+
+    <form class="composer" id="putForm" data-mode="api">
+      <div class="cm-way" role="radiogroup" aria-label="题目和答案怎么放">
+        <button type="button" role="radio" id="waySplit" aria-checked="true">题目、答案分开放</button>
+        <button type="button" role="radio" id="wayOne" aria-checked="false">题目和答案在一起</button>
+        <span class="cm-way-note" id="wayNote"></span>
+      </div>
+      <section class="cm-block" data-role="q">
+        <div class="cm-h"><b id="cmHQ">题目</b><span class="cm-sub" id="cmSubQ"></span><label class="cm-only" title="一张图里有好几道题时填题号">只做第<input id="pOnly" inputmode="text" maxlength="8" aria-label="只做第几题，图里有多道题时填">题</label></div>
+        <textarea id="pText" rows="2" aria-labelledby="cmHQ" placeholder=""></textarea>
+        <div class="cm-shots only-api" id="shotsQ"></div>
+        <button type="button" class="cm-chip not-api inimg" id="inImgQ" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5"/></svg><span>有截图，到 AI 那边一起附上</span></button>
+      </section>
+      <section class="cm-block" data-role="a">
+        <div class="cm-h"><b id="cmHA">官方答案</b><span class="cm-sub" id="cmSubA"></span></div>
+        <textarea id="pAns" rows="2" aria-labelledby="cmHA" placeholder=""></textarea>
+        <div class="cm-shots only-api" id="shotsA"></div>
+        <button type="button" class="cm-chip not-api inimg" id="inImgA" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5"/></svg><span>有截图，到 AI 那边一起附上</span></button>
+      </section>
+      <div class="cm-hint" id="wayHint" hidden><span>文字里好像已经带了答案。</span><button type="button" id="wayHintBtn">按“在一起”放</button></div>
+      <input type="file" id="pFile" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      <div class="cm-bar">
+        <div class="cm-pop"><button type="button" class="cm-chip" id="topicBtn" aria-haspopup="true" aria-expanded="false"><span id="topicIcon" class="ti-ic"></span><span id="topicName">自动认板块</span><svg class="chev" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>
+          <div class="cm-menu" id="topicMenu" hidden><div class="topics" id="pTopics"></div><div class="topic-desc" id="pTopicDesc"></div></div></div>
+        <span class="cm-chip state" id="ansHint"></span>
+        <a class="cm-chip only-api" id="modelChip" href="#/settings?next=%23%2Fput" title="换模型"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.5M10 15v2.5M2.5 10H5M15 10h2.5M4.7 4.7l1.8 1.8M13.5 13.5l1.8 1.8M4.7 15.3l1.8-1.8M13.5 6.5l1.8-1.8"/></svg><b id="asideModel">–</b></a>
+        <span class="grow"></span>
+        <a class="btn ghost only-copy" id="cPaste" href="play.html?paste=1">粘贴回复</a>
+        <button type="submit" class="btn red only-api" id="putBtn">开始生成<svg viewBox="0 0 20 20"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9"/></svg></button>
+        <button type="button" class="btn red only-copy" id="cCopy"><svg viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="9.5" height="10" rx="2"/><path d="M4 13V5a1.5 1.5 0 0 1 1.5-1.5H12"/></svg><span>复制提示词</span></button>
+        <button type="button" class="btn red only-agent" id="aCopy"><svg viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="9.5" height="10" rx="2"/><path d="M4 13V5a1.5 1.5 0 0 1 1.5-1.5H12"/></svg><span>复制给 AI 工具</span></button>
+      </div>
+    </form>
+    <div class="err put-err only-api" id="putErr"></div>
+
+    <ol class="how only-api"><li><b>AI 建模</b>按你设置的接口</li><li><b>引擎逐问核对</b>和官方答案比</li><li><b>没对上自动改</b>最多 3 次</li><li><b>“我的题目”里播放</b>一般 2～5 分钟，可以先离开</li></ol>
+    <ol class="how only-copy"><li><b>复制提示词</b>会带上你填的文字</li><li><b>发给任意聊天 AI</b>有截图就一起附上，推荐开“深度思考”</li><li><b>把整段回复贴回来</b>引擎逐问核验，没对上给一段修改提示</li></ol>
+    <ol class="how only-agent"><li><b>用工具打开项目文件夹</b>Codex、Claude Code、Trae、Cursor 都行，网页这边保持 <code>npm start</code> 开着</li><li><b>复制这段话发给它</b>有截图就一起附上，它会按 <code>AGENTS.md</code> 写模型、跑检查、改到通过</li><li><b>在<a href="#/mine">“我的题目”</a>里看</b>标着检查了几次、用了多久；token 用量看工具自己的显示</li></ol>
+    <p class="put-more only-web">想填自己的 API key 一键生成，或者让 Claude Code、Codex 这类工具来做？<a href="https://github.com/z3Ra1n/nanti-dongqilai#安装" target="_blank" rel="noopener">装到自己电脑上</a>，免费。</p>
+  </div>
+</section>
+
+<!-- 生成进度 -->
+<section class="page" id="p-job">
+  <div class="card gen">
+    <h1 id="jTitle">正在生成</h1>
+    <p class="sub" id="jSub"></p>
+    <div class="row">
+      <div class="img" id="jImgBox"><img id="jImg" alt="" style="width:100%;height:100%;object-fit:contain" hidden></div>
+      <ol class="timeline" id="jSteps" style="flex:1"></ol>
+    </div>
+    <div class="bar"><i id="jBar"></i></div>
+    <div class="foot2"><span id="jMeta"></span><span>可以关闭页面，回到“我的题目”查看</span></div>
+    <div id="jResult"></div>
+  </div>
+</section>
+
+<!-- 我的题目 -->
+<section class="page" id="p-mine">
+  <div class="wrap mine">
+    <div class="page-head"><div><h1>我的题目</h1><p class="sub2" id="mineCount"></p></div>
+      <div class="head-acts"><label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg><input id="mineQ" type="search" placeholder="搜我放过的题…" aria-label="搜索我的题目"></label><a class="btn red" href="#/put">放一道题</a></div></div>
+    <div class="chips" id="mineTabs"></div>
+    <div class="mine-grid" id="mineList"></div>
+    <p class="prog-note" id="progNote" hidden>学习记录：<span id="progCount"></span>，只存在这个浏览器里。<button type="button" class="txt" id="progClear">清空</button></p>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="./home.ts"></script>
 </body>
 </html>

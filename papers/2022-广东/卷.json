@@ -1,0 +1,151 @@
+{
+ "name": "2022 广东",
+ "title": "2022 年高考物理（广东卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "石磨三绳结点受力平衡",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "火星与地球的公转",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "滑雪道运动的速度与加速度图像",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "旋转磁极式发电机（选择题）",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "氢原子电离光子与电磁波谱",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "平抛子弹击中自由落体积木",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "立方体对角双磁场中质子的轨迹投影",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "磁控管中的电子摆线运动",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "无人驾驶小车的恒定功率运动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "长直导线上方的圆形线圈",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "用光电门测小球与橡胶碰撞的机械能损失",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹性导电绳电阻与绳长关系（实验）",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "滑块沿杆上滑、完全非弹性碰撞带动滑杆上抛",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "选考",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "密立根油滴实验，粘滞阻力与电场中的油滴",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "选考",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "空调与玻璃瓶测水深（选修 3-3）",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 16,
+   "type": "选考",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "绳上质点振动与液体全反射",
+   "sec": "振动与波",
+   "state": "partial"
+  }
+ ]
+}

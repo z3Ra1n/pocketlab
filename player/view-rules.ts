@@ -22,13 +22,39 @@ export function topicOf(P: { scene?: { circuit?: unknown; em?: unknown[]; fields
   if (c.surfaces?.some((s) => s.rails !== undefined)) return '电磁感应';
   if (c.em?.length) return '电场与磁场';
   if (c.fields?.length) return '万有引力与航天';
-  if (/波|振动/.test(t)) return '振动与波';
-  if (/折射|全反射|干涉|棱镜/.test(t)) return '光学';
-  if (/半衰期|衰变|原子|光电效应/.test(t)) return '原子物理';
-  if (/LC|交变|输电/.test(t)) return '交变电流';
-  if (/电场|带电|极板/.test(t)) return '电场与磁场';
+  // 场景里看不出板块（多是用脚本、物块示意的选择题）：按标题里的物理词判断，从具体到笼统；都没有才归力学
+  if (/^实验[：:（(]|实验[（(：:]|实验$|验证|探究|测量|测定|描绘/.test(t)) return '实验';
+  if (/半衰期|衰变|原子|光电效应|光电子|逸出功|遏止电压|核反应|核能|核子|裂变|聚变|质量数|电荷数|结合能|能级|跃迁|光子|放射|射线|中子|核素|α\s*粒子|电子衍射|物质波|德布罗意|波粒二象性/.test(t)) return '原子物理';
+  if (/折射|全反射|干涉|衍射|棱镜|偏振|光的|光线|光路|光纤|玻璃砖|透镜|单色光|色散/.test(t)) return '光学';
+  if (/波|振动|简谐|单摆|振子|共振|多普勒/.test(t)) return '振动与波';
+  if (/气体|汽缸|气缸|活塞|温度|内能|热力学|分子|压强|热量|绝热|等温|等压|等容|液柱|液压|连通器|饱和汽|湿度|布朗|油膜/.test(t)) return '热学';
+  if (/LC|交变|交流|输电|变压器|正弦式|有效值|发电机/.test(t)) return '交变电流';
+  if (/感应电动势|感应电流|电磁感应|导体棒|金属棒|金属杆|(?<!气垫)导轨|线框|线圈|磁通|楞次|自感|互感|涡流|电磁阻尼|电磁驱动/.test(t)) return '电磁感应';
+  if (/电场|带电|带正电|带负电|电荷|电势|电容|极板|库仑|洛伦兹|磁场|磁感应|安培力|通电导线|环形电流|平行电流|电流的磁场|电流元|霍尔|回旋|质谱|速度选择器|示波|粒子/.test(t)) return '电场与磁场';
+  if (/电路|电阻|电源|电动势|内阻|电流|电压|电表|变阻器|欧姆|电功率|电热/.test(t)) return '电路';
+  if (/卫星|行星|天体|万有引力|引力常量|引力势能|飞船|空间站|探测器|航天|宇宙|地球|月球|火星|太阳系|绕太阳|黑洞|双星|同步卫星/.test(t)) return '万有引力与航天';
   if (c.surfaces?.length || (c as { bodies?: unknown[] }).bodies?.length) return '力学';
   return '其他';
+}
+/** 题库的板块栏：引擎判断的板块，电路和交变电流合成一栏 */
+//   引擎判不出（“其他”）的多是用绳、摆、脚本场景写的力学题：按标题关键词再分一次，剩下的归力学
+export const secOf = (P: Parameters<typeof topicOf>[0]): string => {
+  const t = topicOf(P), title = P.title ?? '';
+  if (t === '电路' || t === '交变电流') return '电路与交流';
+  if (t !== '其他') return t;
+  if (/实验|测微器|游标|打点/.test(title)) return '实验';
+  if (/气体|液压|汽缸|气缸|连通器|液柱/.test(title)) return '热学';
+  if (/加速器|电场|磁场|带电/.test(title)) return '电场与磁场';
+  return '力学';
+};
+
+/** 板块的排列顺序；同一小组的板块挨着，组和组之间隔开 */
+export const SEC_GROUPS: string[][] = [['力学', '振动与波', '万有引力与航天'], ['电场与磁场', '电磁感应', '电路与交流'], ['热学', '光学', '原子物理'], ['实验']];
+export const yearOf = (s: string): number | undefined => { const m = s.match(/20[12]\d/); return m ? +m[0] : undefined; };
+/** 一个板块里的题多了：按年份从新到旧分段，没有年份的排在最后（原来的先后不变） */
+export function byYear<T>(items: T[], year: (x: T) => number | undefined): { label: string; items: T[] }[] {
+  const years = [...new Set(items.map(year))].sort((a, b) => (b ?? 0) - (a ?? 0));
+  return years.map((y) => ({ label: y ? `${y} 年` : '知识点示例', items: items.filter((x) => year(x) === y) }));
 }
 
 const nameList = (ids: string[]) => ids.join('、');
@@ -305,4 +331,12 @@ export function phasesOf(sim: SimResult, w0: number, w1: number, options: PhaseO
   const merged = mergeShort(runs, span * .01, eps);
   if (merged.length > 8) return finish(coarsePhases(sim, w0, w1, eps));
   return finish(merged.map((run, i) => ({ t0: run.t0, t1: run.t1, ...labelsFor(sim, run, merged[i - 1], merged[i + 1]) })));
+}
+
+/** “这题的关键”只给学生看解题的话：去掉写题的人（AI）交代自己怎么做的句子，比如文件名、查看过程、引擎和格式的取舍。按句判断，不逐题处理；没剩下就返回空 */
+const AUTHOR_TALK = /[\w/-]+\.(?:pdf|png|jpe?g|webp|json|md|ts)\b|paper\/|standard\.json|npm |AGENTS|播放器|题图与答案来源|逐页查看|按要求|参考答案|原题副本|原生(?:固定|圆弧|约束)|内置(?:物理|读数)|自写|自定义|实验室(?:的|拟合)|占位|数值求解|缺少.{0,20}部件|板块说明|归一化|示例(?:值|小|下|温度|分别|覆盖)|两组示例|演示(?:辅助|进度|温度)|方程演示|\bODE\b|捏造|只建|题未给|把.{0,12}补成|不根据答案|不补造|虚增|待答|答空|参与结论|核验|\bidea\b|\bexpr\b|\bcheck\b/i;
+export function studentIdea(text: string | undefined): string {
+  if (!text) return '';
+  return (text.match(/[^。！？\n]+[。！？]?/g) ?? []).map((x) => x.trim()).filter(Boolean)
+    .map((x) => x.split(/(?<=；)/).filter((c) => !AUTHOR_TALK.test(c)).join('').replace(/；$/, '。')).filter((x) => x.length > 3).join('');
 }

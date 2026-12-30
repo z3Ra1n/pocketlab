@@ -1,0 +1,169 @@
+{
+ "name": "2021 河北",
+ "title": "2021 年高考物理（河北卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "铝同位素的衰变",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "平抛与竖直上抛的时间",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "普朗克常量的单位",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "火星圆轨道与地球同步轨道",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "等离子体发电与斜面导体棒",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "细绳绕圆柱运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "张角导轨与电容器",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "发电机与双副线圈变压器",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "旋转金属框与弹簧",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "菱形顶点的四个点电荷",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "小灯泡的伏安特性",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "探究机械能变化量与力做功的关系",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "滑雪者追赶背包",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "栅板电场与磁场中的粒子",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "选考",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "绝热压缩与分子速率分布",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "保温杯夹层中的空气",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 17,
+   "type": "选考",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹簧振子的周期与振幅",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "计算",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "半圆柱体的光路",
+   "sec": "光学",
+   "state": "engine"
+  }
+ ]
+}

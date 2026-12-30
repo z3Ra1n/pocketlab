@@ -5,11 +5,12 @@
 // - 每段里用 RK4 积分（受力恒定时是精确的）；共速、滑离、离开轨道、落地、相碰、经过标记点等转折，
 //   先检测符号变化，再二分求出精确时刻，处理后重判接触状态，进入下一段。
 
-import { evaluate, type Env } from './expr.ts';
+import { compiled, evaluate, linearInState, type Compiled, type Env } from './expr.ts';
+import { driveMotion, startsAtZero } from './drive.ts';
 
 // ---------- 场景描述（来自 JSON） ----------
 import { labOf, simulateLab, type LabSpecs } from './labs/index.ts';
-import type { Prim, LabPlot, LabPath } from './labs/common.ts';
+import { exactSnap, frameStep, lazily, type Prim, type LabPlot, type LabPath } from './labs/common.ts';
 export type Num = number | string;           // 数字或表达式
 export type SurfaceSpec = {
   tether?: 'rope' | 'rod';   // 圆弧其实是绳或杆的约束：画绳或杆，不画轨道
@@ -41,13 +42,15 @@ export type BodySpec = {
   from?: string;                             // 分裂（爆炸、反冲）出来的碎片：母体 id。分裂前不出现；分裂后速度用 v（轨道上）或 vel（空中），相对地面；最多一块不写，由动量守恒算出
   walls?: { left?: Num; right?: Num };       // 木板两端的挡板及碰撞恢复系数（1 为弹性碰撞）
   next?: string;                             // 木板右端连接的轨道（固定在木板上的圆弧，构成可动轨道）
+  drive?: DriveSpec;                         // 固定直线上的规定运动；反求沿轨道驱动力
   locked?: boolean;                          // 被锁定（固定不动），直到弹簧解锁
   release?: EventSpec;                       // 到这个事件才开始运动（之前停在原处），开始时的速度取 v 或 vel：“甲到 B 时乙恰以 5 m/s 经过 A”
   look?: Look;                               // 情景里它是什么：只影响外观
   q?: Num;                                   // 电荷量
 };
 export type Look = 'car' | 'person' | 'rocket' | 'satellite' | 'boat' | 'crate' | 'planet' | 'rod' | 'skier' | 'plane' | 'drone' | 'ball';
-export type ForceSpec = { on: string; F?: [Num, Num]; along?: Num; until?: EventSpec; after?: EventSpec };   // after：从某事件开始才作用
+export type DriveSpec = { v?: Num; s?: Num; after?: EventSpec; until?: EventSpec };
+export type ForceSpec = { id?: string; on: string; F?: [Num, Num]; along?: Num; until?: EventSpec; after?: EventSpec };   // after：从某事件开始才作用
 export type EventSpec = { name?: string; expr?: string; dir?: 1 | -1; event: string; body?: string; from?: string; to?: string; bodies?: [string, string]; t?: Num; n?: number; phase?: 'before' | 'after' };
 export type SceneSpec = LabSpecs & {
   notes?: NoteSpec[];
@@ -101,13 +104,14 @@ type Body = {
   dormant?: boolean;                         // 还没分裂出来的碎片、已经分裂掉的母体：不运动、不参与任何事件、不进快照
 };
 export type ForceVec = { n: string; x: number; y: number; readonly by?: string };
-export type BodySnap = { fs?: ForceVec[]; af?: number; z?: number; x: number; y: number; cx: number; vx: number; vy: number; ang: number; rel?: number; s?: number; on: string | null; a?: number; N?: number };
-export type Snapshot = { lost?: Record<string, number>; draw?: Prim[]; vals?: Record<string, number>; circuit?: CircuitFrame; script?: ScriptFrame; ropes?: Record<string, number>; t: number; bodies: Record<string, BodySnap>; heat: Record<string, number>; path: Record<string, number>; counts: Record<string, number>; springs: Record<string, { x: number; F: number; Ep: number; a: string; b: string; contact?: boolean; L0?: number; endpoints?: [V2, V2] }> };
+export type BodySnap = { driveF?: number; driveP?: number; fs?: ForceVec[]; af?: number; z?: number; x: number; y: number; cx: number; vx: number; vy: number; ang: number; rel?: number; s?: number; on: string | null; a?: number; N?: number };
+/** work/imp：按物体、按力（“力名@施力者”）累计的功和冲量，只在 opt.work 时记。瞬时作用（碰撞、反冲）记为“碰撞@事件” */
+export type Snapshot = { work?: Record<string, Record<string, number>>; imp?: Record<string, Record<string, [number, number]>>; lost?: Record<string, number>; draw?: Prim[]; vals?: Record<string, number>; circuit?: CircuitFrame; script?: ScriptFrame; ropes?: Record<string, number>; t: number; bodies: Record<string, BodySnap>; heat: Record<string, number>; path: Record<string, number>; counts: Record<string, number>; springs: Record<string, { x: number; F: number; Ep: number; a: string; b: string; contact?: boolean; L0?: number; endpoints?: [V2, V2] }> };
 export type EventRec = { type: string; a: string; b?: string; from?: string; t: number; snap: Snapshot; before?: Snapshot; after?: Snapshot };
 export type Stage = { t0: number; t1: number; dynamic?: boolean; modes: { upper: string; lower: string; mode: string; f: number; N: number }[]; acc: Record<string, number> };
 // 画面用的几何：轨道（世界坐标）和物体的外形
 export type GeoSurface = { tether?: string; rough?: boolean; rails?: number; id: string; kind: 'seg' | 'ground' | 'arc'; p0?: V2; p1?: V2; y?: number; c?: V2; R?: number; a0?: number; a1?: number; side?: string; belt?: number; closed?: boolean; marks: Record<string, V2>; host?: string; walls?: { start?: number; end?: number } };  // host：固定在该木板上，坐标相对木板左端
-export type Geo = { plane?: 'vertical' | 'horizontal'; surfaces: GeoSurface[]; bodies: { id: string; kind: string; L: number; m: number; look?: Look; q?: number; walls?: { left?: number; right?: number } }[] };
+export type Geo = { plane?: 'vertical' | 'horizontal'; pull?: Record<string, V2>; surfaces: GeoSurface[]; bodies: { id: string; kind: string; L: number; m: number; look?: Look; q?: number; walls?: { left?: number; right?: number } }[] };
 export type ScriptFrame = { links: { a: number[]; b: number[]; kind: string }[]; curves: { pts: number[][]; label?: string }[]; vectors: { on: string; v: number[]; label?: string; kind: string }[] };
 export type RopeGeo = { id: string; a: string; b: string; via: V2[] };
 export type EmGeo = { id: string; kind: string; E?: [number, number]; B?: number; Q?: number; at?: V2; rect?: [number, number, number, number]; circle?: [number, number, number] };
@@ -117,7 +121,7 @@ class SimulationHalt extends Error {
   failure: SimFailure;
   constructor(code: string, t: number, message: string) { super(message); this.failure = { code, t, message }; }
 }
-export type SimResult = { failure?: SimFailure; notes?: { text?: string; at?: V2; line?: [V2, V2]; dash?: boolean }[]; board?: { name: string; view: [number, number, number, number]; plot?: LabPlot; flat?: boolean; stat?: Prim[]; paths?: LabPath[] }; em?: EmGeo[]; circuit?: { nodes: Record<string, V2>; elements: { id: string; kind: string; a: string; b: string }[] }; script?: boolean; ropes?: RopeGeo[]; fields?: { x: number; y: number; GM: number }[]; events: EventRec[]; stages: Stage[]; samples: Snapshot[]; start: Snapshot; end: Snapshot; geo: Geo; vars: Record<string, number> };
+export type SimResult = { failure?: SimFailure; notes?: { text?: string; at?: V2; line?: [V2, V2]; dash?: boolean }[]; board?: { name: string; view: [number, number, number, number]; plot?: LabPlot; flat?: boolean; foot?: number; stat?: Prim[]; paths?: LabPath[] }; em?: EmGeo[]; circuit?: { nodes: Record<string, V2>; elements: { id: string; kind: string; a: string; b: string }[] }; script?: boolean; ropes?: RopeGeo[]; fields?: { x: number; y: number; GM: number }[]; events: EventRec[]; stages: Stage[]; samples: Snapshot[]; start: Snapshot; end: Snapshot; geo: Geo; vars: Record<string, number> };
 
 const dot = (a: V2, b: V2) => a[0] * b[0] + a[1] * b[1];
 const GROUND_X = -1e4;                       // 地面的起点（沿线坐标从这里量起）
@@ -126,12 +130,12 @@ const GROUND_X = -1e4;                       // 地面的起点（沿线坐标�
 /** 题图上的字母和参考线：所有场景都能写，只影响画面 */
 export type NoteSpec = { text?: string; at?: [Num, Num]; line?: [[Num, Num], [Num, Num]]; dash?: boolean };
 export type WhenValue = (expr: string, s: Snapshot, start: Snapshot) => number;
-export function simulate(spec: SceneSpec, vars: Record<string, number>, opt: { partial?: boolean; forces?: boolean; sample?: number; stopAfter?: EventSpec[]; times?: number[]; whenValue?: WhenValue } = {}): SimResult {
+export function simulate(spec: SceneSpec, vars: Record<string, number>, opt: { partial?: boolean; forces?: boolean; sample?: number; stopAfter?: EventSpec[]; times?: number[]; whenValue?: WhenValue; work?: boolean } = {}): SimResult {
   const r = simulateCore(spec, vars, opt);
-  if (spec.notes?.length) { const n = (x: Num) => evaluate(x, { vars }); r.notes = spec.notes.map((q) => ({ text: q.text, at: q.at ? [n(q.at[0]), n(q.at[1])] as V2 : undefined, line: q.line ? [[n(q.line[0][0]), n(q.line[0][1])], [n(q.line[1][0]), n(q.line[1][1])]] as [V2, V2] : undefined, dash: q.dash })); }
+  if (spec.notes?.length) { const n = (x: Num) => evaluate(x, { vars }); r.notes = spec.notes.filter((q) => { try { q.at?.forEach(n); q.line?.forEach((p) => p.forEach(n)); return true; } catch { return false; } }).map((q) => ({ text: q.text, at: q.at ? [n(q.at[0]), n(q.at[1])] as V2 : undefined, line: q.line ? [[n(q.line[0][0]), n(q.line[0][1])], [n(q.line[1][0]), n(q.line[1][1])]] as [V2, V2] : undefined, dash: q.dash })); }
   return r;
 }
-function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { partial?: boolean; forces?: boolean; sample?: number; stopAfter?: EventSpec[]; times?: number[]; whenValue?: WhenValue } = {}): SimResult {
+function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { partial?: boolean; forces?: boolean; sample?: number; stopAfter?: EventSpec[]; times?: number[]; whenValue?: WhenValue; work?: boolean } = {}): SimResult {
   if (labOf(spec)) return simulateLab(spec, vars, opt);
   if (spec.script) return simulateScript(spec, vars, opt);
   if (spec.circuit) return simulateCircuit(spec, vars, opt);
@@ -215,8 +219,9 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     bodies.push(B); byId.set(B.id, B);
   }
   // 物体所在的轨道（木板上的物体用木板所在的轨道）
-  const lineOf = (b: Body): Surface => { let o = b.on!; while (byId.has(o)) o = byId.get(o)!.on!; return surf.get(o)!; };
-  const onArc = (b: Body) => !!b.on && !b.landed && !byId.has(b.on) && surf.get(b.on)!.arc;
+  const lineOf = (b: Body): Surface => { let o = b.on!; for (let h = byId.get(o); h; h = byId.get(o)) o = h.on!; return surf.get(o)!; };
+  const anyArc = [...surf.values()].some((S) => S.arc);
+  const onArc = (b: Body) => anyArc && !!b.on && !b.landed && !byId.has(b.on) && surf.get(b.on)!.arc;
   for (const b of spec.bodies) {
     const B = byId.get(b.id)!;
     if (B.dormant) continue;
@@ -226,13 +231,46 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       continue;
     }
     const S = lineOf(B);
-    if (byId.has(B.on)) B.s = byId.get(B.on)!.s + ev(b.at);   // 木板必须先于其上的物体列出
+    // 规定运动从一开始就起作用、又没写初速度（初位置）时，按运动式在 t=0 的值
+    if (b.drive && (b.v === undefined || b.at === undefined && b.x === undefined) && startsAtZero(b.drive, vars)) {
+      const q = driveMotion(b.drive, vars)(0);
+      if (b.v === undefined) B.v = q.v;
+      if (b.at === undefined && b.x === undefined && q.s !== undefined) { B.s = q.s - (S.ground ? GROUND_X : 0); continue; }
+    }
+    if (byId.has(B.on)) {   // 木板必须先于其上的物体列出
+      const H = byId.get(B.on)!, off = ev(b.at); B.s = H.s + off;
+      // 放在木板后端、v 写了 0，木板却在往前走：按对地速度理解一开始就掉下去，写的是相对木板静止
+      if (!B.v && H.v && !b.release && !b.drive && (H.v > 0 ? off <= 1e-9 && H.walls.left === undefined : off >= H.L - 1e-9 && H.walls.right === undefined)) B.v = H.v;
+    }
     else if (b.x !== undefined) B.s = (ev(b.x) - S.p0[0]) / S.u[0];
     else B.s = ev(b.at) - (S.ground ? GROUND_X : 0);
   }
 
   const lost: Record<string, number> = {}; let lostSoFar = 0;
+  const drives = spec.bodies.filter((b) => b.drive).map((b) => ({ ...b.drive!, on: b.id, track: b.on, motion: driveMotion(b.drive!, vars), active: !b.drive!.after, begun: !b.drive!.after }));
+  const driveById = new Map(drives.map((d) => [d.on, d]));
+  // 开始驱动必须连续接入，不能把速度瞬间改成指定值来掩盖缺失的冲量。
+  const beginDrive = (d: (typeof drives)[number]) => {
+    const b = byId.get(d.on)!, q = d.motion(evalTime), S = b.on && surf.get(b.on);
+    if (!S || S.arc || S.host || b.on !== d.track || b.landed) throw new Error(`drive：物体 ${b.id} 必须保持在原固定直线上；请在离轨前用 until 结束驱动`);
+    if (Math.abs(b.v - q.v) > 1e-8 * Math.max(1, Math.abs(q.v))) throw new Error(`drive：物体 ${b.id} 在 t=${evalTime} 接入速度不连续（当前 ${b.v}，规定 ${q.v}）；请调整运动式或接入事件，不要省略冲量`);
+    const coord = b.s + (S.ground ? GROUND_X : 0);
+    if (q.s !== undefined && Math.abs(coord - q.s) > 1e-8 * Math.max(1, Math.abs(q.s))) throw new Error(`drive：物体 ${b.id} 接入位置与 s 不一致；s 是从原轨道起点量的坐标，不是接入后的位移`);
+    d.begun = true; d.active = true;
+  };
   const forces = (spec.forces ?? []).map((f) => ({ ...f, active: !f.after, begun: !f.after }));
+  // 力的式子里用到时间、位置或速度（自己的 x、v，或别的物体的 x(B)、v_B）：大小随过程变，不能整段当成不变
+  // 题目自己声明了同名的已知量（最大速度 v、位移 s）时，式子里的它就是那个已知量，不是物体当时的速度、位置
+  const ownSpeed = (['v', 'vx', 'vy'] as const).filter((n) => !(n in vars)), MOVING = new RegExp(`\\b(?:${['t', ...ownSpeed].join('|')})\\b|\\bv_`);
+  const speedOf = (w: { vx: number; vy: number }) => Object.fromEntries(ownSpeed.map((n) => [n, n === 'v' ? Math.hypot(w.vx, w.vy) : w[n]]));
+  const placeNames = ['x', 'y', 's'].filter((n) => !(n in vars)).map((n) => new RegExp(`(?<![\\w\\u0370-\\u03ff\\u4e00-\\u9fa5])${n}(?![\\w\\u0370-\\u03ff\\u4e00-\\u9fa5]|\\s*\\()`));
+  const readsPlace = (x: unknown) => typeof x === 'string' && placeNames.some((r) => r.test(x)), READS_BODY = /\b(?:x|y|cx|dx|dy|v|vx|vy)\s*\(/;
+  const changes = new Map<string, boolean>(), changing = (x: unknown) => { if (typeof x !== 'string') return false; let c = changes.get(x); if (c === undefined) changes.set(x, c = MOVING.test(x) || READS_BODY.test(x) || readsPlace(x)); return c; };
+  // 正对斜面看的俯视图里，沿斜面的重力分力是手写的恒力：它仍是重力，机械能守恒照样能查
+  const isPull = (f: ForceSpec) => spec.plane === 'horizontal' && !!f.F && !f.after && !f.until && f.F.every((x) => !changing(x)) && f.F.some((x) => typeof x === 'string' && /\bg\b/.test(x));
+  // 题里有名字的力（拉力、电场力、F1）按名字记功、标箭头，没起名的叫“外力”
+  const forceName = (f: ForceSpec) => isPull(f) ? '重力分力' : typeof f.id === 'string' && /^(?:[\u4e00-\u9fff]{1,6}[A-Za-z0-9₀-₉]{0,3}|F[A-Za-z0-9₀-₉\u4e00-\u9fff]{0,3})$/.test(f.id) && !['重力', '支持力', '驱动力', '碰撞'].includes(f.id) ? f.id : '外力';
+  const usesPlace = forces.some((f) => [...(f.F ?? []), f.along].some(readsPlace));
 
   // 碰撞与粘连
   const pairKey = (a: string, b: string) => [a, b].sort().join('|');
@@ -248,17 +286,32 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
   const releases = spec.bodies.filter((b) => b.release).map((b) => ({ id: b.id, when: b.release!, spec: b, done: false }));
   for (const r of releases) { const B = byId.get(r.id); if (B) { B.v = 0; B.vx = 0; B.vy = 0; } }
   // 弹簧：形变 x = 两端距离 − 原长（拉长为正）；原长默认等于初始距离
-  const springs = (spec.springs ?? []).map((sp) => ({ id: sp.id, a: byId.get(sp.between[0])!, b: byId.get(sp.between[1])!, k: ev(sp.k), offsets: (sp.anchors ?? [0, 0]).map((x) => ev(x)), contact: sp.mode === 'contact', L0: NaN, L0spec: sp.L0, unlock: sp.unlock ? { body: sp.unlock.body, F: ev(sp.unlock.force) } : null }));
-  const springGeometry = (sp: (typeof springs)[number]) => {
+  const springs = (spec.springs ?? []).map((sp) => ({ id: sp.id, a: byId.get(sp.between[0])!, b: byId.get(sp.between[1])!, k: ev(sp.k), offsets: (sp.anchors ?? [0, 0]).map((x) => ev(x)), contact: sp.mode === 'contact', L0: NaN, L0spec: sp.L0, unlock: sp.unlock ? { body: sp.unlock.body, F: ev(sp.unlock.force) } : null, dir: undefined as V2 | undefined, last: 0 }));
+  // 只推不拉的弹簧（mode:contact）：物体弹开以后离开这条直线（滑下桌面、上了圆弧），弹簧就停在原长，不再有作用
+  const freeSpring = (sp: (typeof springs)[number]) => {
+    if (!sp.contact || !sp.dir || sp.last < -1e-3 * sp.L0) return undefined;
+    const A = sp.a.on ? lineOf(sp.a) : undefined, B = sp.b.on ? lineOf(sp.b) : undefined;
+    if (A && B && !A.arc && !B.arc && !A.host && !B.host && Math.abs(dot(A.u, B.u)) >= 1 - 1e-12) { const a = posOn(A, sp.a.s), b = posOn(B, sp.b.s); if (Math.abs((b[0] - a[0]) * A.u[1] - (b[1] - a[1]) * A.u[0]) <= 1e-9) return undefined; }
+    const at = (b: Body, off: number): V2 => b.on ? posOn(lineOf(b), b.s + off) : [b.x, b.y], keepA = !!A && (locked.has(sp.a.id) || !B || !locked.has(sp.b.id)), p = keepA ? at(sp.a, sp.offsets[0]) : at(sp.b, sp.offsets[1]), k = keepA ? sp.L0 : -sp.L0, q: V2 = [p[0] + sp.dir[0] * k, p[1] + sp.dir[1] * k];
+    return { a: keepA ? p : q, b: keepA ? q : p, distance: sp.L0, directionB: 1 };
+  };
+  const springGeometry = (sp: (typeof springs)[number]): { a: V2; b: V2; distance: number; directionB: number } => {
+    const free = freeSpring(sp); if (free) return free;
     if (!sp.a.on || !sp.b.on) throw new Error(`弹簧 ${sp.id} 两端需保持共线轨道约束；离轨后请另建场景`);
     const A = lineOf(sp.a), B = lineOf(sp.b);
     if (A.arc || B.arc || A.host || B.host) throw new Error(`弹簧 ${sp.id} 只支持共线直线运动，不支持圆弧或可动曲线`);
     const a = posOn(A, sp.a.s + sp.offsets[0]), b = posOn(B, sp.b.s + sp.offsets[1]);
     const d: V2 = [b[0] - a[0], b[1] - a[1]];
     if (Math.abs(dot(A.u, B.u)) < 1 - 1e-12 || Math.abs(d[0] * A.u[1] - d[1] * A.u[0]) > 1e-9) throw new Error(`弹簧 ${sp.id} 两端运动必须共线`);
-    return { a, b, distance: dot(d, A.u), directionB: dot(A.u, B.u) };
+    const distance = dot(d, A.u); sp.last = Math.abs(distance) - sp.L0;
+    return { a, b, distance, directionB: dot(A.u, B.u) };
   };
-  for (const sp of springs) sp.L0 = sp.L0spec === undefined ? Math.abs(springGeometry(sp).distance) : ev(sp.L0spec);
+  for (const sp of springs) { const q = springGeometry(sp), k = Math.sign(q.distance || 1), u = lineOf(sp.a).u; sp.L0 = sp.L0spec === undefined ? Math.abs(q.distance) : ev(sp.L0spec); sp.last = Math.abs(q.distance) - sp.L0; sp.dir = [u[0] * k, u[1] * k]; }
+  // 规定了运动的物体、被弹簧牵着的物体走到直轨道写出的端点：题目里没有“尽头”，只是轨道写短了，按直线延长（画面也一起延长）
+  const leaves = /"event"\s*:\s*"leave"/.test(JSON.stringify([spec.until, spec.forces, spec.bodies, spec.kicks]));
+  const heldOnLine = (b: Body) => !leaves && (drives.some((d) => d.active && d.on === b.id) || springs.some((sp) => !sp.contact && (sp.a === b || sp.b === b)) || hangs(b));
+  // 跨过滑轮吊着的重物沿竖直线走：线画短了就照着延长。末端接着地面或别的轨道的不算
+  const hangs = (b: Body) => { if (spec.plane === 'horizontal' || !b.on || byId.has(b.on) || !(spec.ropes ?? []).some((r) => r.via?.length && r.between.includes(b.id))) return false; const S = surf.get(b.on)!; return !S.arc && Math.abs(S.u[0]) < 1e-9 && !spec.surfaces.some((o) => o.id !== S.id && o.kind === 'ground'); };
   const springX = (sp: (typeof springs)[number]) => { const x = Math.abs(springGeometry(sp).distance) - sp.L0; return sp.contact ? Math.min(0, x) : x; };
   const springOnA = (sp: (typeof springs)[number]) => sp.k * springX(sp) * Math.sign(springGeometry(sp).distance || 1);
   const springRate = (sp: (typeof springs)[number]) => { const g = springGeometry(sp); return (sp.b.v * g.directionB - sp.a.v) * Math.sign(g.distance || 1); };
@@ -268,6 +321,7 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
   const pendingTimes = new Set([...(opt.times ?? []), ...(spec.until?.event === 'time' ? [ev(spec.until.t)] : [])]);
   const counts: Record<string, number> = {};
   const lastImpacts = new Map<string, number>();
+  const joined = new Map<string, { t: number; end: number }>();   // 刚换到另一段轨道上：什么时刻、从哪一头进来
   let stage: Stage | null = null;
   const heat: Record<string, number> = {};
   const path: Record<string, number> = {};
@@ -283,8 +337,14 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     const hv = S.host ? worldOf(byId.get(S.host)!) : { vx: 0, vy: 0 };
     return { x: p[0], y: p[1], vx: u[0] * b.v + hv.vx, vy: u[1] * b.v + hv.vy };
   };
-  const freeAcc = (b: Body) => { if (b.landed) return 0; const F = extF(b), e = emAcc(b, b.x, b.y, b.vx, b.vy); let ax = G[0] + F[0] / b.m + e[0], ay = G[1] + F[1] / b.m + e[1]; for (const c of fieldList) { const dx = c.x - b.x, dy = c.y - b.y, r3 = Math.hypot(dx, dy) ** 3; ax += c.GM * dx / r3; ay += c.GM * dy / r3; } return Math.hypot(ax, ay); };
-  const snap = (): Snapshot => {
+  const held = (b: Body) => locked.size > 0 && (locked.has(b.id) || parent.size > 0 && groupOf(b).some((c) => locked.has(c.id)));
+  const freeAcc = (b: Body) => { if (b.landed || held(b)) return 0; const F = extF(b), e = emAcc(b, b.x, b.y, b.vx, b.vy); let ax = G[0] + F[0] / b.m + e[0], ay = G[1] + F[1] / b.m + e[1]; for (const c of fieldList) { const dx = c.x - b.x, dy = c.y - b.y, r3 = Math.hypot(dx, dy) ** 3; ax += c.GM * dx / r3; ay += c.GM * dy / r3; } return Math.hypot(ax, ay); };
+  const workAcc: Record<string, Record<string, number>> = {}, impAcc: Record<string, Record<string, [number, number]>> = {};
+  // 拍一张快照、记一次各力时，物体的状态不变：同一组联立方程只解一次（每个物体各解一遍，几十个物体时会慢几十倍）
+  let still: { r: AccResult | null } | undefined, holding = 0;
+  const accNow = () => holding ? (still ??= { r: solveAcc(modes) }).r : solveAcc(modes);
+  const inPlace = <T>(f: () => T): T => { if (holding) return f(); holding++; try { return f(); } finally { holding--; still = undefined; } };
+  const snap = (): Snapshot => inPlace(() => {
     const out: Snapshot['bodies'] = {};
     for (const b of bodies) {
       if (b.dormant) continue;
@@ -294,9 +354,11 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       const cx = S ? w.x + S.u[0] * half : w.x;
       const x = S ? w.x : w.x - half;          // x 统一指木板左端（抛体状态下记的是中心）
       const ang = S ? Math.atan2(S.u[1], S.u[0]) : 0;
-      out[b.id] = { ...w, x, cx, ang, on: b.on, s: b.on ? b.s : undefined, rel: b.on && byId.has(b.on) ? b.s - byId.get(b.on)!.s : undefined,
-        a: onArc(b) ? undefined : stage?.dynamic ? solveAcc(modes)?.acc.get(b.id) : stage?.acc[b.id], N: onArc(b) ? arcForce(b).N : undefined, af: b.on ? undefined : freeAcc(b), fs: wantForces ? forceList(b) : undefined };
+      out[b.id] = { ...w, x, cx, ang, on: b.on, s: b.on ? b.s : undefined, rel: b.on && byId.has(b.on) ? b.s - byId.get(b.on)!.s : S?.host ? (w.x - worldOf(byId.get(S.host)!).x) * (lineOf(byId.get(S.host)!).u[0] < 0 ? -1 : 1) : undefined,
+        ...(drives.length && driveById.has(b.id) ? (() => { const F = accNow()?.driveF?.get(b.id) ?? 0; return { driveF: F, driveP: F * b.v }; })() : {}),
+        a: onArc(b) ? undefined : stage?.dynamic ? accNow()?.acc.get(b.id) : stage?.acc[b.id], N: onArc(b) ? arcForce(b).N : undefined, af: b.on ? undefined : freeAcc(b), fs: wantForces ? forceList(b) : undefined };
     }
+    if (drives.length && ropes.length) lastRopeT = accNow()?.ropeT ?? lastRopeT;
     const rt = Object.fromEntries(ropes.map((r) => [r.id, lastRopeT.get(r.id) ?? 0]));
     const sps: Snapshot['springs'] = {};
     for (const sp of springs) {
@@ -304,10 +366,11 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       const x = sp.contact ? Math.min(0, extension) : extension;
       sps[sp.id] = { x, F: sp.k * x, Ep: 0.5 * sp.k * x * x, a: sp.a.id, b: sp.b.id, contact: sp.contact, L0: sp.L0, endpoints: [geometry.a, geometry.b] };
     }
-    return { t, bodies: out, counts: { ...counts }, lost: { ...lost }, heat: { ...heat }, path: { ...path }, springs: sps, ropes: rt };
-  };
+    const workOut = opt.work ? Object.fromEntries(Object.entries(workAcc).map(([k, v]) => [k, { ...v }])) : undefined, impOut = opt.work ? Object.fromEntries(Object.entries(impAcc).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([n, q]) => [n, [q[0], q[1]] as [number, number]]))])) : undefined;
+    return { t, bodies: out, counts: { ...counts }, lost: { ...lost }, heat: { ...heat }, path: { ...path }, springs: sps, ropes: rt, ...(opt.work ? { work: workOut, imp: impOut } : {}) };
+  });
 
-  /** 这个物体此刻受的每一个力（世界坐标下的矢量）。只给画面用，不参与计算 */
+  /** 每一个力的世界坐标矢量，供画面与功、冲量积分共用；动力学在联立方程中求解。 */
   const wantForces = !!opt.sample && opt.forces !== false;
   function forceList(b: Body): ForceVec[] {
     const out: ForceVec[] = [], add = (n: string, v: V2, k = 1, by?: string) => { if (Math.hypot(v[0], v[1]) * Math.abs(k) > 1e-9) out.push({ n, x: v[0] * k, y: v[1] * k, ...(by ? { by } : {}) }); };
@@ -315,18 +378,24 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       if (b.landed) return out;
       if (spec.plane !== 'horizontal') add('重力', G, b.m, '地球');
       for (const f of forces) if (f.active && f.on === b.id) {
-        const w = worldOf(b), at = { vars: { ...vars, ...speeds(), t: evalTime, v: Math.hypot(w.vx, w.vy), vx: w.vx, vy: w.vy } };
-        if (f.F) add('外力', [evaluate(f.F[0], at), evaluate(f.F[1], at)], 1, '外界');
-        if (f.along && b.on) add('外力', tanOn(lineOf(b), b.s), evaluate(f.along, at), '外界');
+        const w = worldOf(b), at = { vars: { ...vars, ...speeds(), ...(drives.length ? { x: w.x, y: w.y, s: b.s + (b.on && surf.get(b.on)?.ground ? GROUND_X : 0) } : usesPlace ? placeOf(b, w) : {}), t: evalTime, ...speedOf(w) }, fns: bodyFns };
+        if (f.F) add(forceName(f), [evaluate(f.F[0], at), evaluate(f.F[1], at)], 1, isPull(f) ? '地球' : '外界');
+        if (f.along && b.on) add(forceName(f), tanOn(lineOf(b), b.s), evaluate(f.along, at), '外界');
       }
       if (b.on && onArc(b)) {
         const S = surf.get(b.on)!, p = posOn(S, b.s), c = centerOf(S), n: V2 = [(c[0] - p[0]) / S.R, (c[1] - p[1]) / S.R], A = arcForce(b), N = S.side === 'outside' ? -A.N : A.N;
         add(S.tether === 'rope' ? '绳的拉力' : S.tether === 'rod' ? '杆的弹力' : S.side === 'tube' ? '管壁弹力' : '支持力', n, N, S.host ?? b.on);
+        // 固定圆弧上的摩擦（含 resistance）：切向加速度和“没有摩擦时”的差就是它；可动圆弧的在下面联立接触方程那一段加
+        if (!coupled) add(Math.abs(b.v) > 1e-9 ? '滑动摩擦力' : '静摩擦力', tanOn(S, b.s), b.m * (A.at - A.drive), S.host ?? b.on);
       } else if (b.on) {
-        const S = lineOf(b), r = solveAcc(modes);
+        const S = lineOf(b), r = accNow();
         if (spec.plane !== 'horizontal') add('支持力', S.n, normalOf(b), S.host ?? b.on);
+        if (r?.driveF?.has(b.id)) { const F = r.driveF.get(b.id)!; out.push({ n: '驱动力', x: S.u[0] * F, y: S.u[1] * F, by: '外界' }); }
         if (r?.fixed?.has(b.id)) add('固定装置约束力', r.fixed.get(b.id)!, 1, '固定装置');
-        const m = modes.find((q) => q.b.id === b.id), f = m ? (m.kind === 'stick' ? r?.fStick.get(b.id) : r?.fr.get(b.id)) ?? 0 : 0;
+        // 贴在一起运动的几个物体（碰后粘合、并排推动）共用一个摩擦模式：滑动摩擦按各自的最大摩擦分，静摩擦按质量分
+        const m = modes.find((q) => q.b.id === b.id || q.members?.includes(b)), fAll = m ? (m.kind === 'stick' ? r?.fStick.get(m.b.id) : r?.fr.get(m.b.id)) ?? 0 : 0;
+        const group = m?.members ?? [b], share = group.length < 2 ? 1 : m!.kind === 'slip' ? (() => { const one = (c: Body) => muOf(c, m!.sign) * (spec.plane === 'horizontal' ? baseNormal(c) : r?.normal?.get(c.id) ?? normalOf(c)) + resistanceOf(c), all = group.reduce((q, c) => q + one(c), 0); return all > 0 ? one(b) / all : b.m / group.reduce((q, c) => q + c.m, 0); })() : b.m / group.reduce((q, c) => q + c.m, 0);
+        const f = fAll * share;
         if (m && m.kind !== 'none') add(m.kind === 'stick' ? '静摩擦力' : '滑动摩擦力', S.u, f, S.host ?? b.on);
         for (const c of bodies) if (c.on === b.id && !c.landed) {
           const Sc = lineOf(c), mc = modes.find((q) => q.b.id === c.id), fc = mc ? (mc.kind === 'stick' ? r?.fStick.get(c.id) : r?.fr.get(c.id)) ?? 0 : 0;
@@ -335,7 +404,7 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
         }
       }
       if (coupled && b.on) {
-        const r = solveAcc(modes);
+        const r = accNow();
         // 圆弧切向摩擦也必须出现；宿主承受所有固定轨道的接触反作用。
         if (onArc(b)) { const m = modes.find((m) => m.b === b); if (m) add('摩擦力', tanOn(lineOf(b), b.s), r?.fStick.get(b.id) ?? r?.fr.get(b.id) ?? 0, lineOf(b).host ?? b.on); }
         for (const c of bodies) if (c.on && lineOf(c).host === b.id && !byId.has(c.on)) {
@@ -354,7 +423,7 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       }
       for (const r of ropes) {
         if (r.a !== b && r.b !== b) continue;
-        const T = lastRopeT.get(r.id) ?? 0, me = worldOf(b), other = r.a === b ? r.via[0] ?? [worldOf(r.b).x, worldOf(r.b).y] : r.via.at(-1) ?? [worldOf(r.a).x, worldOf(r.a).y], d = Math.hypot(other[0] - me.x, other[1] - me.y) || 1;
+        const T = (drives.length ? accNow()?.ropeT : lastRopeT)?.get(r.id) ?? 0, me = worldOf(b), other = r.a === b ? r.via[0] ?? [worldOf(r.b).x, worldOf(r.b).y] : r.via.at(-1) ?? [worldOf(r.a).x, worldOf(r.a).y], d = Math.hypot(other[0] - me.x, other[1] - me.y) || 1;
         add('绳的拉力', [(other[0] - me.x) / d, (other[1] - me.y) / d], T, r.id);
       }
       if (b.q) {
@@ -367,7 +436,15 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
         }
       }
       for (const c of fieldList) { const w = worldOf(b), dx = c.x - w.x, dy = c.y - w.y, r = Math.hypot(dx, dy) || 1; add('万有引力', [dx / r, dy / r], c.GM * b.m / (r * r), '引力中心'); }
-    } catch { /* 受力只用来显示，算不出就不画 */ }
+      // 贴在一起的物体之间的推力：沿轨道方向补足 m·a 与其余各力的差，施力者记为相邻的那个物体
+      const unit = b.on && !onArc(b) ? modes.find((q) => q.members && q.members.length > 1 && q.members.includes(b)) : undefined;
+      if (unit) {
+        const S = lineOf(b), acc = (stage?.dynamic ? accNow()?.acc.get(unit.b.id) : stage?.acc[unit.b.id]) ?? accNow()?.acc.get(unit.b.id) ?? 0;
+        const net = out.reduce((q, f) => q + f.x * S.u[0] + f.y * S.u[1], 0), need = b.m * acc - net;
+        const near = unit.members!.filter((c) => c !== b).sort((p, q) => Math.abs(p.s - b.s) - Math.abs(q.s - b.s))[0];
+        if (Math.abs(need) > 1e-9 && near) add('弹力', S.u, need, near.id);
+      }
+    } catch (e) { if (drives.length) throw e; /* 旧场景受力只用来显示，算不出就不画 */ }
     return out;
   }
 
@@ -385,10 +462,13 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
   const areaMin = Math.min(...emList.map((f) => f.area ? ('R' in f.area ? 2 * f.area.R : Math.min(f.area.x1 - f.area.x0, f.area.y1 - f.area.y0)) : Infinity).filter((d) => d > 0));
   const insideOf = (a: NonNullable<(typeof emList)[number]['area']>, x: number, y: number) => 'R' in a ? a.R - Math.hypot(x - a.cx, y - a.cy) : Math.min(x - a.x0, a.x1 - x, y - a.y0, a.y1 - y);
   const kq = vars.k ?? 9e9;
+  // 受力、场强的式子每一步要算很多遍：变量表只建一次，之后只更新会变的几个量（键和覆盖次序与每次新建一份相同，数值不变）
+  const emVars: Record<string, number> = { ...vars, t: 0 }, emEnv: Env = { vars: emVars };
   /** 带电物体受的电磁加速度 */
   const emAcc = (b: Body, x: number, y: number, vx: number, vy: number): V2 => {
-    if (!b.q) return [0, 0];
-    let ax = 0, ay = 0; const at = { vars: { ...vars, t: evalTime } }, s = b.q / b.m;
+    if (!b.q || !emList.length) return [0, 0];
+    emVars.t = evalTime;
+    let ax = 0, ay = 0; const at = emEnv, s = b.q / b.m;
     for (const f of emList) {
       if (f.area && insideOf(f.area, x, y) < 0) continue;
       if (f.kind === 'E') { ax += s * evaluate(f.E![0], at); ay += s * evaluate(f.E![1], at); }
@@ -401,7 +481,7 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
   const kicks = (spec.kicks ?? []).map((k) => ({ ...k, done: false }));
   const splits = (spec.splits ?? []).map((k) => ({ ...k, done: false }));
   // “某量到达某值时”撤力、施力、点火、停止：expr 穿过 0 的第 n 次触发，和读数用的 when 事件同一种语义
-  const whenTriggers: { expr: string; dir?: number; n: number; count: number; done: boolean; act: () => void }[] = [];
+  const whenTriggers: { expr: string; dir?: number; n: number; count: number; done: boolean; smooth?: boolean; act: () => void }[] = [];
   let stopNow = false;
   const addWhen = (sp: EventSpec | undefined, act: () => void) => {
     if (sp?.event !== 'when') return;
@@ -416,23 +496,40 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
   const supported = () => bodies.filter((b) => b.on && !b.landed);
   const contacts = () => coupled ? supported() : onLine();
   const onLine = () => bodies.filter((b) => b.on && !b.landed && !onArc(b));
-  const above = (b: Body): Body[] => bodies.filter((c) => c.on === b.id && !c.landed).flatMap((c) => [c, ...above(c)]);
+  const above = (b: Body): Body[] => { const out: Body[] = []; for (const c of bodies) if (c.on === b.id && !c.landed) out.push(c, ...above(c)); return out; };
   /** 动摩擦因数；dir 是物体相对支撑面的运动方向（或将要运动的方向） */
   const muOf = (b: Body, dir: number) => {
-    const p = muPair.get(`${b.id}|${b.on}`);
+    const p = muPair.size ? muPair.get(`${b.id}|${b.on}`) : undefined;
     if (p !== undefined) return p;
     const S = surf.get(b.on!);
     return S ? (dir < 0 ? S.muB : S.muF) : 0;
   };
   /** 力的表达式可以用别的物体的速度：v_棒1（导体棒相互影响时要用） */
   const speeds = () => { const o: Record<string, number> = {}; for (const c of bodies) { const w = worldOf(c); o[`v_${c.id}`] = c.on ? c.v : Math.hypot(w.vx, w.vy); } return o; };
+  const placeOf = (b: Body, w: { x: number; y: number }) => { const o: Record<string, number> = { x: w.x, y: w.y, s: b.s + (b.on && surf.get(b.on)?.ground ? GROUND_X : 0) }; for (const n of ['x', 'y', 's']) if (n in vars) delete o[n]; return o; };
+  // 力的式子里可以读物体的位置和速度：x(B)-x(A)、v(B)（库仑力、相互作用随距离变时要用）
+  const some = (id: number | string) => { const b = byId.get(String(id)); if (!b) throw new Error(`没有物体 ${id}`); return b; }, leftOf = (b: Body) => worldOf(b).x - (!b.on && b.kind === 'board' ? b.L / 2 : 0);
+  const home = new Map(bodies.map((b) => { const w = worldOf(b); return [b.id, [w.x, w.y]] as const; }));
+  const bodyFns: Env['fns'] = { x: (id) => leftOf(some(id)), y: (id) => worldOf(some(id)).y, cx: (id) => { const b = some(id), w = worldOf(b); return w.x + (b.on && b.kind === 'board' ? lineOf(b).u[0] * b.L / 2 : 0); }, vx: (id) => worldOf(some(id)).vx, vy: (id) => worldOf(some(id)).vy, v: (id) => { const w = worldOf(some(id)); return Math.hypot(w.vx, w.vy); }, dx: (id) => worldOf(some(id)).x - home.get(some(id).id)![0], dy: (id) => worldOf(some(id)).y - home.get(some(id).id)![1] };
+  const extVars: Record<string, number> = { ...vars }, extEnv: Env = { vars: extVars, fns: bodyFns }, forceFns = new Map<(typeof forces)[number], { x?: Compiled; y?: Compiled; along?: Compiled }>();
+  const readsSpeeds = forces.some((f) => [...(f.F ?? []), f.along].some((x) => typeof x === 'string' && x.includes('v_')));   // 没有哪个力用到别的物体的速度，就不必每步算一遍
   const extF = (b: Body): V2 => {
-    if (!forces.some((f) => f.active && f.on === b.id)) return [0, 0];   // 没有外力时无需构造全体速度表达式环境
+    if (!forces.some((f) => f.active && f.on === b.id) && !(drives.length && b.on && (emList.length || fieldList.length))) return [0, 0];   // 没有外力时无需构造全体速度表达式环境
     let F: V2 = [0, 0];
-    const w = worldOf(b), at = { vars: { ...vars, ...speeds(), t: evalTime, v: Math.hypot(w.vx, w.vy), vx: w.vx, vy: w.vy } };   // 力可含时间 t、速率 v 和速度分量（恒定功率、空气阻力）
+    const w = worldOf(b), at = extEnv;   // 力可含时间 t、速率 v 和速度分量（恒定功率、空气阻力）
+    if (readsSpeeds) Object.assign(extVars, speeds());
+    if (drives.length) { extVars.x = w.x; extVars.y = w.y; extVars.s = b.s + (b.on && surf.get(b.on)?.ground ? GROUND_X : 0); }
+    else if (usesPlace) Object.assign(extVars, placeOf(b, w));
+    extVars.t = evalTime; for (const n of ownSpeed) extVars[n] = n === 'v' ? Math.hypot(w.vx, w.vy) : w[n];
     for (const f of forces) if (f.active && f.on === b.id) {
-      if (f.F) F = [F[0] + evaluate(f.F[0], at), F[1] + evaluate(f.F[1], at)];
-      if (f.along && b.on) { const u = tanOn(lineOf(b), b.s), A = evaluate(f.along, at); F = [F[0] + A * u[0], F[1] + A * u[1]]; }
+      let c = forceFns.get(f); if (!c) forceFns.set(f, c = {});
+      if (f.F) { c.x ??= compiled(f.F[0]); c.y ??= compiled(f.F[1]); F = [F[0] + c.x(at), F[1] + c.y(at)]; }
+      if (f.along && b.on) { c.along ??= compiled(f.along); const u = tanOn(lineOf(b), b.s), A = c.along(at); F = [F[0] + A * u[0], F[1] + A * u[1]]; }
+    }
+    // 规定运动场景的固定直线约束，将电磁力/中心引力一并投到联立方程与支持力。
+    if (drives.length && b.on) {
+      const e = emAcc(b, w.x, w.y, w.vx, w.vy); F[0] += b.m * e[0]; F[1] += b.m * e[1];
+      for (const c of fieldList) { const dx = c.x - w.x, dy = c.y - w.y, r3 = Math.hypot(dx, dy) ** 3; F[0] += b.m * c.GM * dx / r3; F[1] += b.m * c.GM * dy / r3; }
     }
     return F;
   };
@@ -450,7 +547,9 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
   let modes: Mode[] = [];
   const startingSlip = new Map<string, number>();
   const arcSigns = new Map<string, number>();
+  const noResistance = !spec.resistance?.length && !spec.surfaces.some((s) => s.resistance !== undefined);
   const resistanceOf = (b: Body) => {
+    if (noResistance) return 0;
     let value = 0;
     for (const r of spec.resistance ?? []) if (r.on === b.id) {
       if (r.relativeTo && r.relativeTo !== b.on) throw new Error(`阻力 ${b.id} 的 relativeTo 必须是当前支撑物；不支持任意方向的干摩擦约束`);
@@ -474,7 +573,7 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     if (Math.abs(ka * r.a.v + kb * r.b.v) > 1e-9) throw new Error(`绳 ${r.id} 的速度约束已失效；不支持冲量后松弛/重新绷紧，请用 ode 或 script`);
     return [Math.sign(ka), Math.sign(kb)];
   }
-  type AccResult = { acc: Map<string, number>; fStick: Map<string, number>; fr: Map<string, number>; ropeT: Map<string, number>; normal?: Map<string, number>; fixed?: Map<string, V2> };
+  type AccResult = { driveF?: Map<string, number>; acc: Map<string, number>; fStick: Map<string, number>; fr: Map<string, number>; ropeT: Map<string, number>; normal?: Map<string, number>; fixed?: Map<string, V2> };
   let lastCoupledKey = '', lastCoupledModes: Mode[] | null = null, lastCoupledResult: AccResult | null = null;
   // 无弹簧、外力、变阻力及绳几何时，直线接触方程只由接触拓扑和摩擦模式决定。
   // 其它直线场景只复用完全相同的瞬时状态。保存原始量逐项比较，不构造 JSON key。
@@ -502,6 +601,11 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     return r;
   }
   function solveAcc(ms: Mode[]): AccResult | null {
+    if (drives.length) {
+      for (const d of drives) if (d.active) { const b = byId.get(d.on)!; if (b.on !== d.track || b.landed) throw new Error(`drive：${b.id} 已离开原固定直线，请用 until 在离轨前结束驱动`); }
+      if (contacts().some((b) => !ms.some((m) => (m.members ?? [m.b]).includes(b)))) return resolve();
+      return coupled ? solveCoupled(ms) : solveAccWithRopes(ms);
+    }
     if (!coupled) return solveLegacy(ms);
     // 声明了可动轨道但暂时无人载入：直线板块仍走原来的小矩阵。
     if (!bodies.some((b) => onArc(b) || b.on && lineOf(b).host) && !locked.size) {
@@ -523,7 +627,8 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     if (D.some((b) => !ms.some((m) => (m.members ?? [m.b]).includes(b)))) return resolve();
     const bs = bonds.filter(([a, b]) => idx.has(a.id) && idx.has(b.id)), lk = D.filter((b) => locked.has(b.id));
     const rp = ropes.filter((r) => idx.has(r.a.id) && idx.has(r.b.id));
-    const size = 2 * n + ms.length + bs.length + lk.length + rp.length;
+    const dr = drives.filter((d) => d.active && idx.has(d.on));
+    const baseSize = 2 * n + ms.length + bs.length + lk.length + rp.length, size = baseSize + dr.length;
     const A = Array.from({ length: size }, () => new Array(size + 1).fill(0));
     const tangent = D.map((b) => tanOn(lineOf(b), b.s));
     const normal = D.map((b): V2 => {
@@ -558,16 +663,17 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     });
     bs.forEach(([a, b], j) => { const col = 2 * n + ms.length + j, ia = idx.get(a.id)!, ib = idx.get(b.id)!, sign = dot(tangent[ia], tangent[ib]); force(a, col, tangent[ia]); force(b, col, tangent[ib], -sign); A[col][ia] = 1; A[col][ib] = -sign; });
     lk.forEach((b, j) => { const col = 2 * n + ms.length + bs.length + j; force(b, col, tangent[idx.get(b.id)!]); A[col][idx.get(b.id)!] = 1; });
-    rp.forEach((r, j) => { const col = size - rp.length + j, [ka, kb] = ropeGeometry(r); force(r.a, col, tangent[idx.get(r.a.id)!], ka); force(r.b, col, tangent[idx.get(r.b.id)!], kb); A[col][idx.get(r.a.id)!] = ka; A[col][idx.get(r.b.id)!] = kb; });
+    rp.forEach((r, j) => { const col = baseSize - rp.length + j, [ka, kb] = ropeGeometry(r); force(r.a, col, tangent[idx.get(r.a.id)!], ka); force(r.b, col, tangent[idx.get(r.b.id)!], kb); A[col][idx.get(r.a.id)!] = ka; A[col][idx.get(r.b.id)!] = kb; });
+    dr.forEach((d, j) => { const col = baseSize + j, b = byId.get(d.on)!, i = idx.get(d.on)!; force(b, col, tangent[i]); A[col][i] = 1; A[col][size] = d.motion(evalTime).a; });
     const x = gauss(A); if (!x) return null;
-    const slack = rp.filter((r, j) => x[size - rp.length + j] < -1e-9);
+    const slack = rp.filter((r, j) => x[baseSize - rp.length + j] < -1e-9);
     if (slack.length) return null;   // 不把松绳后下一步又强行绷紧当成正确的运动
     const fr = new Map<string, number>(), fStick = new Map<string, number>();
     ms.forEach((m, j) => { if (m.kind === 'stick') fStick.set(m.b.id, x[2 * n + j]); else fr.set(m.b.id, x[2 * n + j]); });
-    const ropeT = new Map(ropes.map((r) => [r.id, 0])); rp.forEach((r, j) => ropeT.set(r.id, x[size - rp.length + j]));
+    const ropeT = new Map(ropes.map((r) => [r.id, 0])); rp.forEach((r, j) => ropeT.set(r.id, x[baseSize - rp.length + j]));
     const fixed = new Map(lk.map((b, j) => { const i = idx.get(b.id)!, f = x[2 * n + ms.length + bs.length + j]; return [b.id, [normal[i][0] * x[n + i] + tangent[i][0] * f, normal[i][1] * x[n + i] + tangent[i][1] * f] as V2] as const; }));
     // locked 是外界装置完全固定：法向合力由装置承担，普通接触 N 取 0。
-    return { acc: new Map(D.map((b, i) => [b.id, x[i]])), normal: new Map(D.map((b, i) => [b.id, locked.has(b.id) ? 0 : x[n + i]])), fixed, fr, fStick, ropeT };
+    return { ...(drives.length ? { driveF: new Map(dr.map((d, j) => [d.on, x[baseSize + j]])) } : {}), acc: new Map(D.map((b, i) => [b.id, x[i]])), normal: new Map(D.map((b, i) => [b.id, locked.has(b.id) ? 0 : x[n + i]])), fixed, fr, fStick, ropeT };
   }
   // 直线接触的系数矩阵在拓扑和模式不变时是常量；只更新右端项。
   // 记录原 Gauss-Jordan 的换行、消元系数及运算顺序，避免 LU/求逆改变舍入结果。
@@ -648,7 +754,8 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     const bs = bonds.filter(([a, b]) => idx.has(a.id) && idx.has(b.id));
     const lk = D.filter((b) => locked.has(b.id));
     const rp = ropes.filter((r) => idx.has(r.a.id) && idx.has(r.b.id));
-    const n = D.length + sticks.length + bs.length + lk.length + rp.length;
+    const dr = drives.filter((d) => d.active && idx.has(d.on));
+    const baseSize = D.length + sticks.length + bs.length + lk.length + rp.length, n = baseSize + dr.length;
     const A = Array.from({ length: n }, () => new Array(n + 1).fill(0));
     const fr = new Map<string, number>();     // 滑动摩擦力（作用在上面的物体上）
     for (const m of ms) if (m.kind === 'slip') fr.set(m.b.id, -m.sign * limitOf(m, m.sign));
@@ -687,6 +794,7 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       A[ia][col] -= ka; A[ib][col] -= kb; A[col][ia] = ka; A[col][ib] = kb;
       return col;
     });
+    dr.forEach((d, k) => { const col = baseSize + k, i = idx.get(d.on)!; A[i][col] = -1; A[col][i] = 1; A[col][n] = d.motion(evalTime).a; });
     const x = gauss(A);
     if (!x) return null;
     const slack = rp.filter((r, k) => x[ropeDir[k]] < -1e-9);
@@ -696,9 +804,22 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     const acc = new Map(D.map((b, i) => [b.id, x[i]]));
     const fStick = new Map(sticks.map((m, k) => [m.b.id, x[D.length + k]]));
     const fixed = new Map(lk.map((b, k) => { const S = lineOf(b), f = -x[D.length + sticks.length + bs.length + k], N = Math.min(0, baseNormal(b)); return [b.id, [S.u[0] * f + S.n[0] * N, S.u[1] * f + S.n[1] * N] as V2] as const; }));
-    return { acc, fStick, fr, ropeT, fixed };
+    return { acc, fStick, fr, ropeT, fixed, ...(drives.length ? { driveF: new Map(dr.map((d, k) => [d.on, x[baseSize + k]])) } : {}) };
   }
 
+  /** 绷紧的绳连着的物体分成一串一串；sign 是相对这一串头一个物体的滑动方向（绕过滑轮时一个向上、一个向下） */
+  function ropeGroups(open: Body[]): { b: Body; sign: number }[][] {
+    const left = new Set(open), out: { b: Body; sign: number }[][] = [];
+    for (const first of open) {
+      if (!left.delete(first)) continue; const group = [{ b: first, sign: 1 }]; out.push(group);
+      for (const at of group) for (const r of ropes) {
+        const other = r.a === at.b ? r.b : r.b === at.b ? r.a : undefined; if (!other || !left.has(other)) continue;
+        const [ka, kb] = ropeGeometry(r); if (!ka || !kb) continue;
+        left.delete(other); group.push({ b: other, sign: -Math.sign(ka * kb) * at.sign });
+      }
+    }
+    return out;
+  }
   function resolve() {
     const D = contacts();
     const fixed: Mode[] = [], open: Body[] = [];
@@ -716,13 +837,16 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       else { open.push(b); openM.set(b, members); }
     }
     const opts: Mode['kind'][] = ['stick', 'slip', 'slip'];
-    const sticksIn = (code: number) => { let k = 0; for (let i = 0; i < open.length; i++) { if (code % 3 === 0) k++; code = Math.floor(code / 3); } return k; };
-    const order = [...Array(3 ** open.length).keys()].sort((p, q) => sticksIn(q) - sticksIn(p));
+    // 每个接触有“不滑、向前滑、向后滑”三种可能，逐一试。接触很多时（一列几十节车厢）试不过来：绳连着的一串总是一起动，合起来只试三种
+    const groups: { b: Body; sign: number }[][] = open.length <= 7 ? open.map((b) => [{ b, sign: 1 }]) : ropeGroups(open);
+    if (groups.length > 9) throw new Error(`同时静止接触的物体太多（${open.length} 个），没法逐一判断谁先滑动。请把一起运动的几个合成一个整体，或改用 ode 自写方程`);
+    const sticksIn = (code: number) => { let k = 0; for (let i = 0; i < groups.length; i++) { if (code % 3 === 0) k++; code = Math.floor(code / 3); } return k; };
+    const order = [...Array(3 ** groups.length).keys()].sort((p, q) => sticksIn(q) - sticksIn(p));
     let badSupport: { b: Body; N: number } | undefined;
     for (const code of order) {
       let c = code;
       const trial: Mode[] = [...fixed];
-      for (const b of open) { const o = c % 3; c = Math.floor(c / 3); trial.push({ b, kind: opts[o], sign: o === 1 ? 1 : o === 2 ? -1 : 0, members: openM.get(b) }); }
+      for (const g of groups) { const o = c % 3; c = Math.floor(c / 3); for (const { b, sign } of g) trial.push({ b, kind: opts[o], sign: o === 1 ? sign : o === 2 ? -sign : 0, members: openM.get(b) }); }
       const r = solveAcc(trial);
       if (!r) continue;
       if (spec.plane !== 'horizontal' && !r.normal) { const b = D.find((b) => !locked.has(b.id) && baseNormal(b) < -1e-8); if (b) { badSupport = { b, N: baseNormal(b) }; continue; } }
@@ -736,6 +860,7 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       if (ok) { modes = trial; return r; }
     }
     if (badSupport) throw supportFailure(badSupport.b, badSupport.N);
+    if (drives.length) throw new Error('规定运动的接触/绳约束无解或驱动力不唯一：请检查多个 drive 的相容性、绳是否松弛，以及静止粗糙接触是否同时含未知静摩擦和未知驱动力；不能任取一个力充当核验结果');
     throw new Error('接触状态无解：可能发生支撑脱离或绳松弛（暂不支持重新绷紧），也可能约束自相矛盾；请用 ode 自写方程或 script 演示');
   }
 
@@ -751,10 +876,10 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     if (S.host) {
       const H = byId.get(S.host)!;
       uH = lineOf(H).u;
-      aH = (accMap ?? solveAcc(modes)?.acc)?.get(H.id) ?? 0;
+      aH = (accMap ?? accNow()?.acc)?.get(H.id) ?? 0;
     }
     if (coupled) {
-      const r = solveAcc(modes); if (!r) throw new Error('可动支撑接触方程无解，请改用 ode 或 script');
+      const r = accNow(); if (!r) throw new Error('可动支撑接触方程无解，请改用 ode 或 script');
       const N = r.normal!.get(b.id)!, at = r.acc.get(b.id)!, drive = dot(G, T) + dot(F, T) / b.m - aH * dot(uH, T);
       return { N, at, drive, cap: (muOf(b, Math.sign(b.v) || Math.sign(drive)) * (spec.plane === 'horizontal' ? b.m * g : Math.abs(N)) + resistanceOf(b)) / b.m };
     }
@@ -798,7 +923,8 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
       if (b.landed) continue;
       if (onArc(b)) { out[j] = b.v; out[j + 1] = coupled ? r!.acc.get(b.id)! : arcForce(b, r?.acc).at; continue; }
       if (b.on) { out[j] = b.v; out[j + 1] = r?.acc.get(b.id) ?? 0; continue; }
-      const members = groupOf(b), mass = members.reduce((q, c) => q + c.m, 0);
+      if (held(b)) continue;   // 还没释放（或固定在空中）：停在原处
+      const members = parent.size ? groupOf(b) : [b], mass = members.reduce((q, c) => q + c.m, 0);
       const F = members.reduce((q, c): V2 => { const f = extF(c); return [q[0] + f[0], q[1] + f[1]]; }, [0, 0] as V2);
       let [fx, fy] = emAcc(b, b.x, b.y, b.vx, b.vy);
       for (const c of fieldList) { const dx = c.x - b.x, dy = c.y - b.y, r3 = Math.hypot(dx, dy) ** 3; fx += c.GM * dx / r3; fy += c.GM * dy / r3; }
@@ -807,12 +933,20 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
     return out;
   };
   // constAcc：这一步四个采样点的加速度完全相同，即这一段受力恒定，运动是时间的二次式，RK4 对任意步长都精确
-  let constAcc = false;
+  let constAcc = false, slopeAt: St | null = null, slopeT = NaN, slope: St = [];
   const rk4 = (st: St, h: number): St => {
-    const k1 = deriv(st, t), k2 = deriv(st.map((v, i) => v + (h / 2) * k1[i]), t + h / 2);
-    const k3 = deriv(st.map((v, i) => v + (h / 2) * k2[i]), t + h / 2), k4 = deriv(st.map((v, i) => v + h * k3[i]), t + h);
+    const n = st.length, at = new Array<number>(n), out = new Array<number>(n);
+    const k1 = slopeAt === st && slopeT === t ? slope : deriv(st, t);   // 同一步从同一起点重算（找事件时刻时）：起点的斜率是同一个
+    slopeAt = st; slopeT = t; slope = k1;
+    for (let i = 0; i < n; i++) at[i] = st[i] + (h / 2) * k1[i];
+    const k2 = deriv(at, t + h / 2);
+    for (let i = 0; i < n; i++) at[i] = st[i] + (h / 2) * k2[i];
+    const k3 = deriv(at, t + h / 2);
+    for (let i = 0; i < n; i++) at[i] = st[i] + h * k3[i];
+    const k4 = deriv(at, t + h);
     constAcc = k1.every((a, i) => i % 6 === 0 || i % 6 === 2 || i % 6 === 3 || (a === k2[i] && a === k3[i] && a === k4[i]));
-    return st.map((v, i) => v + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    for (let i = 0; i < n; i++) out[i] = st[i] + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    return out;
   };
 
   type SupportProbe = { t: number; N: number; near: string };
@@ -830,7 +964,7 @@ function simulateCore(spec: SceneSpec, vars: Record<string, number>, opt: { part
 type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge?: boolean; piecewise?: boolean; priority?: number };
   function eventFns(): EvFn[] {
     const out: EvFn[] = [];
-    if (!stageAcc && spec.plane !== 'horizontal') for (const b of onLine().filter((b) => !locked.has(b.id) && (coupled || forces.some((f) => f.active && [b, ...above(b)].some((c) => c.id === f.on) && f.F?.some((x, k) => lineOf(b).n[k] !== 0 && typeof x === 'string' && /\b(?:t|v|vx|vy)\b|\bv_/.test(x)))))) out.push({
+    if (!stageAcc && spec.plane !== 'horizontal') for (const b of onLine().filter((b) => !locked.has(b.id) && (coupled || forces.some((f) => f.active && [b, ...above(b)].some((c) => c.id === f.on) && f.F?.some((x, k) => lineOf(b).n[k] !== 0 && changing(x)))))) out.push({
       f: () => { const N = normalOf(b); if (N < -1e-8 && !supportProbes.has(b.id)) supportProbes.set(b.id, { t: evalTime, N, near: nearSupport(b) }); return N; },
       fire: () => { throw supportFailure(b, normalOf(b), t); },
     });
@@ -846,7 +980,7 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
         fire: () => {
           startingSlip.delete(b.id);
           for (const c of groupOf(b)) c.v = lowerVel(b);
-          record(byId.has(b.on!) || surf.get(b.on!)!.belt ? 'same_velocity' : 'stop', b.id, b.on!);
+          if (byId.has(b.on!) || surf.get(b.on!)!.belt) record('same_velocity', b.id, b.on!); else rest(b, surf.get(b.on!)!);
         },
       });
     }
@@ -860,9 +994,11 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
       }
       const S = surf.get(b.on)!;
       if (S.arc) {
-        if (S.side !== 'tube') out.push({ f: () => arcForce(b).N, fire: () => { record('leave', b.id, S.id); toFree(b); } });
+        // 俯视图里没有别的力把它往外推时，圆弧（绳、杆、挡板）始终拉得住；速度减到 0 是停下，不是离开
+        const kept = spec.plane === 'horizontal' && S.side !== 'outside' && !coupled && !forces.some((f) => f.active && f.on === b.id) && !(b.q && emList.length);
+        if (S.side !== 'tube' && !kept) out.push({ f: () => arcForce(b).N, fire: () => { record('leave', b.id, S.id); toFree(b); } });
         const sg = coupled && modes.some((m) => m.b === b && m.kind === 'slip') ? 0 : Math.sign(b.v);             // 这一段开始时的运动方向，速度减到 0 即"到最高点 / 折返"
-        if (sg) out.push({ f: () => sg * b.v, fire: () => { b.v = 0; record('stop', b.id, S.id); } });
+        if (sg) out.push({ f: () => sg * b.v, fire: () => { b.v = 0; rest(b, S); } });
         else if (!coupled && arcSigns.get(b.id) === 0) out.push({
           f: () => { const f = arcForce(b); return f.cap - Math.abs(f.drive); },
           fire: () => { startingSlip.set(b.id, Math.sign(arcForce(b).drive)); record('slip', b.id, S.id); }, edge: true,
@@ -870,7 +1006,7 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
       } else if (!modes.some((m) => m.kind === 'slip' && m.b === b)) {
         // 直线段上没有摩擦时的折返（竖直上抛、光滑斜面上滑）：只记时刻，不改速度
         const sg = Math.sign(b.v);
-        if (sg) out.push({ f: () => sg * b.v, fire: () => record('stop', b.id, S.id) });
+        if (sg) out.push({ f: () => sg * b.v, fire: () => rest(b, S) });
       }
       for (const [name, sm] of Object.entries(S.marks)) {
         out.push({ f: () => b.s - sm, fire: () => record('pass', b.id, name) });
@@ -895,12 +1031,15 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
       }
       const c = () => b.s + (b.kind === 'board' ? b.L / 2 : 0);
       const lowEdge = () => (b.kind === 'board' ? b.s : b.s - b.L / 2), highEdge = () => (b.kind === 'board' ? b.s + b.L : b.s + b.L / 2);
+      const endless = !S.host && heldOnLine(b);
       if (S.wS !== undefined) out.push({ f: () => lowEdge(), fire: () => wallHit(b, S, S.wS!), edge: true });
-      else out.push({ priority: S.prev ? -2 : 0, f: () => c(), fire: () => { if (b.on === S.id && b.v < 0) surfaceEnd(b, S, -1); }, edge: true, immediate: () => Math.abs(c()) <= 1e-12 && b.v < 0 });
+      else if (S.prev || !endless) out.push({ priority: S.prev ? -2 : 0, f: () => c(), fire: () => { if (b.on === S.id && b.v < 0) surfaceEnd(b, S, -1); }, edge: true, immediate: () => Math.abs(c()) <= 1e-12 && b.v < 0 });
       if (S.wE !== undefined) out.push({ f: () => S.len - highEdge(), fire: () => wallHit(b, S, S.wE!), edge: true });
-      else out.push({ priority: S.next ? -2 : 0, f: () => S.len - c(), fire: () => { if (b.on === S.id && b.v > 0) surfaceEnd(b, S, 1); }, edge: true, immediate: () => Math.abs(S.len - c()) <= 1e-12 && b.v > 0 });
+      else if (S.next || !endless) out.push({ priority: S.next ? -2 : 0, f: () => S.len - c(), fire: () => { if (b.on === S.id && b.v > 0) surfaceEnd(b, S, 1); }, edge: true, immediate: () => Math.abs(S.len - c()) <= 1e-12 && b.v > 0 });
     }
     for (const b of bodies) if (!b.on && !b.landed) {
+      // 受着外力、沿水平方向直线减速（悬停的无人机、俯视图里的物体）：速度减到 0 就是停下
+      if (Math.abs(b.vy) < 1e-9 && Math.abs(b.vx) > 1e-12 && forces.some((f) => f.active && f.on === b.id)) { const sg = Math.sign(b.vx); out.push({ f: () => sg * b.vx, fire: () => { if (Math.abs(b.vy) < 1e-7) { b.vx = 0; record('stop', b.id); } } }); }
       if (b.vy > 0) out.push({ f: () => b.vy, fire: () => { b.vy = 0; record('stop', b.id); } });
       // 掉到所有轨道以下 20 m（下面没有东西接住）：记为飞出场景，不再计算
       out.push({ f: () => b.y - (floorY - 20), fire: () => { b.landed = true; record('out', b.id); } });
@@ -960,7 +1099,9 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
     const groups = new Map<string, Body[]>();
     for (const b of bodies) if (b.on && !b.landed && collidable(b)) { const k = b.on; (groups.get(k) ?? groups.set(k, []).get(k)!).push(b); }
     for (const [k, list] of groups) {
-      list.sort((p, q) => (p.s + (p.kind === 'board' ? p.L / 2 : 0)) - (q.s + (q.kind === 'board' ? q.L / 2 : 0)));
+      // 位置相同（正好在接口处碰上）时，刚从起点那头进来的排在前面，刚从末端进来的排在后面
+      const side = (b: Body) => { const j = joined.get(b.id); return j && j.t === t ? j.end : 0; };
+      list.sort((p, q) => { const d = (p.s + (p.kind === 'board' ? p.L / 2 : 0)) - (q.s + (q.kind === 'board' ? q.L / 2 : 0)); return Math.abs(d) <= 1e-12 ? side(p) - side(q) : d; });
       const eAB = (a: Body, c: Body) => pairs.get(pairKey(a.id, c.id))!;
       for (let i = 0; i + 1 < list.length; i++) {
         const a = list[i], c = list[i + 1];
@@ -1056,17 +1197,23 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
       const T = ev(f.until.t);
       out.push({ f: () => T - evalTime, fire: () => { const before = snap(); f.active = false; record('force_off', f.on, undefined, before); } });
     }
+    for (const d of drives) {
+      if (!d.begun && d.after?.event === 'time') out.push({ f: () => ev(d.after!.t) - evalTime, fire: () => { beginDrive(d); record('drive_on', d.on); } });
+      if (d.active && d.until?.event === 'time') out.push({ f: () => ev(d.until!.t) - evalTime, fire: () => { const before = snap(); d.active = false; record('drive_off', d.on, undefined, before); } });
+    }
     for (const time of pendingTimes) out.push({ f: () => time - evalTime, fire: () => { pendingTimes.delete(time); record('time', ''); } });
     for (const w of whenTriggers) if (!w.done) {
-      const value = () => { const now = snap(); now.t = evalTime; return opt.whenValue!(w.expr, now, start); }, fire = () => { if (w.done) return; if (++w.count === w.n) { w.done = true; w.act(); } };
-      if (w.dir !== -1) out.push({ f: () => -value(), piecewise: true, fire });   // 由负变正
-      if (w.dir !== 1) out.push({ f: () => value(), piecewise: true, fire });     // 由正变负
+      // 位置、速度分量和时间的一次式：受力不变的一段里它最多是时间的二次式，大步长也查得准
+      const value = () => { const now = snap(); now.t = evalTime; return opt.whenValue!(w.expr, now, start); }, piecewise = !(w.smooth ??= linearInState(w.expr, vars)), fire = () => { if (w.done) return; if (++w.count === w.n) { w.done = true; w.act(); } };
+      if (w.dir !== -1) out.push({ f: () => -value(), piecewise, fire });   // 由负变正
+      if (w.dir !== 1) out.push({ f: () => value(), piecewise, fire });     // 由正变负
     }
     for (const k of kicks) if (!k.done && k.when.event === 'time') { const T = ev(k.when.t); out.push({ f: () => T - evalTime, fire: () => { const before = snap(); applyKick(k); record('kick', k.on, undefined, before); } }); }
     for (const k of splits) if (!k.done && k.when.event === 'time') { const T = ev(k.when.t); out.push({ f: () => T - evalTime, fire: () => { applySplit(k); record('split', k.on); } }); }
     for (const r of releases) if (!r.done && r.when.event === 'time') { const T = ev(r.when.t); out.push({ f: () => T - evalTime, fire: () => { applyRelease(r); } }); }
-    for (const f of emList) if (f.area) for (const b of bodies) if (!b.on && !b.landed && b.q) { const area = f.area;
-      out.push({ f: () => -insideOf(area, b.x, b.y), piecewise: true, fire: () => record('enter', b.id, f.id) }, { f: () => insideOf(area, b.x, b.y), piecewise: true, fire: () => record('leave', b.id, f.id) });
+    for (const f of emList) if (f.area) for (const b of bodies) if ((!b.on || drives.length) && !b.landed && b.q) { const area = f.area;
+      const inside = () => { const w = b.on ? worldOf(b) : b; return insideOf(area, w.x, w.y); };
+      out.push({ f: () => -inside(), piecewise: true, fire: () => record('enter', b.id, f.id) }, { f: () => inside(), piecewise: true, fire: () => record('leave', b.id, f.id) });
     }
     for (const c of fieldList) for (const b of bodies) if (!b.on && !b.landed) for (const sign of [-1, 1]) out.push({ f: () => sign * ((b.x - c.x) * b.vx + (b.y - c.y) * b.vy), fire: () => { const r = Math.hypot(b.x - c.x, b.y - c.y), v2 = b.vx ** 2 + b.vy ** 2; if (Math.abs(v2 - c.GM / r) > 1e-6 * v2 && t - lastKick > 1e-6) record('apsis', b.id); } });   // 圆轨道上径向速度只是数值噪声，不算近远地点
     return out;
@@ -1097,6 +1244,11 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
     heat['爆炸'] = (heat['爆炸'] ?? 0) + (KE1 - KE0);
     P.dormant = true; P.landed = true;
   }
+  /** 相对轨道停下。轨道是可动的圆弧或斜面时，这一刻就是和轨道共速（升到最高点）；和宿主同向的直段由“共线物体共速”统一记，不重复 */
+  function rest(b: Body, S: Surface) {
+    record('stop', b.id, S.id); if (!S.host) return;
+    const u = lineOf(byId.get(S.host)!).u; if (S.arc || Math.abs(S.u[0] * u[1] - S.u[1] * u[0]) > 1e-9) record('same_velocity', S.host, b.id);
+  }
   function applyRelease(r: (typeof releases)[number]) {
     r.done = true; locked.delete(r.id); const b = byId.get(r.id)!;
     if (b.on) b.v = ev(r.spec.v ?? 0); else if (r.spec.vel) { b.vx = ev(r.spec.vel[0]); b.vy = ev(r.spec.vel[1]); }
@@ -1112,6 +1264,7 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
     else { const s = Math.hypot(b.vx, b.vy) || 1; b.vx += dv * b.vx / s; b.vy += dv * b.vy / s; }
   }
   function record(type: string, a: string, b?: string, snapshot?: Snapshot) {
+    if (type === 'pass' && events.some((e) => e.type === 'pass' && e.a === a && e.b === b && Math.abs(e.t - t) <= 1e-12 * Math.max(1, t))) return;   // 接口两边写了同名标记：只算经过一次
     if ((type === 'collided' || type === 'hit') && b) { const k = pairKey(a, b); counts[k] = (counts[k] ?? 0) + 1; lastImpacts.set(k, t); lost[k] = (lost[k] ?? 0) + (heat['碰撞'] ?? 0) - lostSoFar; lostSoFar = heat['碰撞'] ?? 0; }
     const rec: EventRec = { type, a, b, t, snap: snapshot ?? snap() };
     events.push(rec);
@@ -1120,6 +1273,10 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
     for (const k of kicks) if (!k.done && k.when.event !== 'time' && k.when.event !== 'when' && type !== 'kick' && nth(k.when)) { applyKick(k); events.push({ type: 'kick', a: k.on, t, snap: snap() }); }
     for (const k of splits) if (!k.done && k.when.event !== 'time' && k.when.event !== 'when' && type !== 'split' && nth(k.when)) { applySplit(k); events.push({ type: 'split', a: k.on, t, snap: snap() }); }
     for (const r of releases) if (!r.done && r.when.event !== 'time' && r.when.event !== 'when' && type !== 'release' && nth(r.when)) applyRelease(r);
+    for (const d of drives) {
+      if (!d.begun && d.after && !['time', 'when'].includes(d.after.event) && nth(d.after)) { beginDrive(d); events.push({ type: 'drive_on', a: d.on, t, snap: rec.snap }); }
+      if (d.active && d.until && !['time', 'when'].includes(d.until.event) && nth(d.until)) { d.active = false; events.push({ type: 'drive_off', a: d.on, t, snap: rec.snap }); }
+    }
     // 在某事件时开始或撤去的外力
     for (const f of forces) if (!f.begun && f.after && f.after.event !== 'time' && f.after.event !== 'when' && nth(f.after)) { f.begun = true; f.active = true; events.push({ type: 'force_on', a: f.on, t, snap: rec.snap }); }
     for (const f of forces) if (f.active && f.until && f.until.event !== 'time' && f.until.event !== 'when' && nth(f.until)) {
@@ -1141,7 +1298,7 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
     if (e === 0 && (a.on || b.on) && (!ta || !tb || Math.abs(dot(ta, tb)) < 1 - 1e-12 || onArc(a) || onArc(b))) throw new Error('不同方向或曲线约束不能粘连，请使用 e>0；不能把 e=0 当作仅法向共速');
     record('collide', a.id, b.id);
     if (e === 0 && !ta && !tb) {
-      const vx = (a.m * p.vx + b.m * q.vx) / (a.m + b.m), vy = (a.m * p.vy + b.m * q.vy) / (a.m + b.m);
+      const still = locked.has(a.id) || locked.has(b.id), vx = still ? 0 : (a.m * p.vx + b.m * q.vx) / (a.m + b.m), vy = still ? 0 : (a.m * p.vy + b.m * q.vy) / (a.m + b.m);   // 其中一个固定着：粘住就一起停下
       heat['碰撞'] = (heat['碰撞'] ?? 0) + (a.m * (p.vx ** 2 + p.vy ** 2) + b.m * (q.vx ** 2 + q.vy ** 2) - (a.m + b.m) * (vx ** 2 + vy ** 2)) / 2;
       a.vx = b.vx = vx; a.vy = b.vy = vy;
       parent.set(root(b.id), root(a.id)); record('collided', a.id, b.id); return;
@@ -1237,8 +1394,9 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
       const along = tanOn(S, dirn > 0 ? S.len : 0), move: V2 = [along[0] * (Math.sign(b.v) || dirn), along[1] * (Math.sign(b.v) || dirn)];
       b.s = N.ground ? dot([p[0] - N.p0[0], p[1] - N.p0[1]], N.u) : dirn > 0 ? 0 : N.len;
       if (N.ground) { const turn = dot(move, N.u); if (Math.abs(turn) > 1e-9) b.v = Math.abs(b.v) * Math.sign(turn); }
-      b.on = to;
+      b.on = to; joined.set(b.id, { t, end: b.v < 0 ? 1 : -1 });
       record('enter', b.id, to); events[events.length - 1].from = S.id;   // 记下从哪段来：{"event":"leave","from":S} 也认这一刻
+      if (!N.ground) for (const [name, at] of Object.entries(N.marks)) if (Math.abs(at - b.s) <= 1e-9) record('pass', b.id, name);   // 标记正好在接口上：进来的这一刻就是经过它
       return;
     }
     if (to && byId.has(to)) {                  // 滑上木板左端
@@ -1263,7 +1421,7 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
 
   // ---------- 主循环 ----------
   const tMax = ev(spec.tMax, 30);
-  const dt = Math.min(1e-3, tMax / 4000);    // 微观粒子题的时间尺度可能只有微秒
+  const dt = Math.max(Math.min(1e-3, tMax / 4000), tMax / 4e5);    // 微观粒子题的时间尺度可能只有微秒；高铁、天体题的过程可能有几小时，步长跟着放大，整段才算得完
   const sampleDt = Math.min(opt.sample ?? 0, tMax / 600) || 0;
   // 受力恒定的一段用大步长：事件函数此时最多是时间的二次式，加上步中点的值就能查出步内越界又回来的情况
   const bigDt = sampleDt ? Math.min(0.02, sampleDt) : 0.02;
@@ -1281,7 +1439,7 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
     startingSlip.clear();
     // 有物体在可动轨道的圆弧上时，轨道加速度随位置变，不能整段沿用
     // stageAcc 跨求解保存，复制它以免工作区的下一次读数覆盖本阶段加速度。
-    stageAcc = r && !springs.length && !forces.some((f) => f.active && [...(f.F ?? []), f.along ?? 0].some((x) => typeof x === 'string' && /\b(?:t|v|vx|vy)\b|\bv_/.test(x))) && !spec.surfaces.some((s) => s.resistance !== undefined) && !bodies.some((b) => onArc(b) && (coupled || surf.get(b.on!)!.host)) ? new Map(r.acc) : null;
+    stageAcc = r && !drives.length && !springs.length && !forces.some((f) => f.active && [...(f.F ?? []), f.along ?? 0].some(changing)) && !spec.surfaces.some((s) => s.resistance !== undefined) && !bodies.some((b) => onArc(b) && (coupled || surf.get(b.on!)!.host)) ? new Map(r.acc) : null;
     if (stage) { stage.t1 = t; stages.push(stage); }
     stage = {
       t0: t, t1: t,
@@ -1291,11 +1449,50 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
     };
   };
   // 摩擦生热 = 滑动摩擦力 × 相对滑动的路程；轨道上的路程也一并累加（两次转折之间方向不变，按位移差累加是精确的）
-  const ledger = (before: St, h: number) => {
+  // 每个力的功 = ∫F·v dt、冲量 = ∫F dt，按步首、步中、步末辛普森积分（只在需要读 W、Ix、Iy 或检查依据时算）
+  const forceLedger = (before: St, h: number) => {
     const after = pack(), endTime = evalTime;
-    const variableWork = spec.surfaces.some((s) => s.resistance !== undefined) || forces.some((f) => [...(f.F ?? []), f.along ?? 0].some((x) => typeof x === 'string' && /\b(?:t|v|vx|vy)\b|\bv_/.test(x)));
+    const sample = (st: St, at: number) => {
+      unpack(st); evalTime = at;
+      const out: Record<string, { p: number; f: [number, number] }> = {};
+      inPlace(() => { for (const b of bodies) {
+        if (b.dormant || b.landed) continue;
+        const w = worldOf(b);
+        for (const f of forceList(b)) { const k = `${b.id}|${f.n}@${f.by ?? ''}`, o = out[k] ?? (out[k] = { p: 0, f: [0, 0] }); o.p += f.x * w.vx + f.y * w.vy; o.f[0] += f.x; o.f[1] += f.y; }
+      } });
+      return out;
+    };
+    const s0 = sample(before, t), s1 = sample(rk4(before, h / 2), t + h / 2), s2 = sample(after, t + h);
+    for (const k of new Set([...Object.keys(s0), ...Object.keys(s1), ...Object.keys(s2)])) {
+      const id = k.slice(0, k.indexOf('|')), n = k.slice(k.indexOf('|') + 1), z = { p: 0, f: [0, 0] };
+      const a = s0[k] ?? z, m = s1[k] ?? z, c = s2[k] ?? z;
+      const W = workAcc[id] ?? (workAcc[id] = {}), I = impAcc[id] ?? (impAcc[id] = {}), q = I[n] ?? (I[n] = [0, 0]);
+      W[n] = (W[n] ?? 0) + h / 6 * (a.p + 4 * m.p + c.p);
+      q[0] += h / 6 * (a.f[0] + 4 * m.f[0] + c.f[0]); q[1] += h / 6 * (a.f[1] + 4 * m.f[1] + c.f[1]);
+    }
+    unpack(after); evalTime = endTime;
+  };
+  // 事件里速度突变（碰撞、反冲、瞬时冲量）：动量、动能的跳变记为“碰撞@事件”
+  const impulseLedger = (before: Snapshot, after: Snapshot, type: string) => {
+    for (const b of bodies) {
+      const p = before.bodies[b.id], q = after.bodies[b.id]; if (!p || !q) continue;
+      const dvx = q.vx - p.vx, dvy = q.vy - p.vy; if (Math.abs(dvx) + Math.abs(dvy) < 1e-12) continue;
+      const n = `碰撞@${type}`, W = workAcc[b.id] ?? (workAcc[b.id] = {}), I = impAcc[b.id] ?? (impAcc[b.id] = {}), r = I[n] ?? (I[n] = [0, 0]);
+      W[n] = (W[n] ?? 0) + 0.5 * b.m * (q.vx ** 2 + q.vy ** 2 - p.vx ** 2 - p.vy ** 2); r[0] += b.m * dvx; r[1] += b.m * dvy;
+    }
+  };
+  const closeEvents = (index: number, before: Snapshot) => {
+    const after = snap();
+    if (opt.work) { impulseLedger(before, after, events[index]?.type ?? '事件'); const fixed = snap(); after.work = fixed.work; after.imp = fixed.imp; for (const e of events.slice(index)) if (e.snap !== before) { e.snap.work = fixed.work; e.snap.imp = fixed.imp; } }
+    for (const e of events.slice(index)) { e.before = before; e.after = after; }
+  };
+  const ledger = (before: St, h: number) => {
+    if (opt.work) forceLedger(before, h);
+    const after = pack(), endTime = evalTime;
+    const variableWork = spec.surfaces.some((s) => s.resistance !== undefined) || forces.some((f) => [...(f.F ?? []), f.along ?? 0].some(changing));
     const integrateWork = variableWork || bodies.some((b) => onArc(b) && (resistanceOf(b) > 0 || muOf(b, Math.sign(b.v)) > 0));
-    if (integrateWork) {
+    const rubbing = ropes.length > 0 || modes.some((m) => m.kind === 'slip' && m.b.on) || bodies.some(onArc);   // 没有滑动、也没有物体在圆弧上，就没有生热可积（有绳时照旧算，绳张力的读数跟着这一步走）
+    if (integrateWork && rubbing) {
       const power = (st: St, at: number) => {
         unpack(st); evalTime = at;
         const p: Record<string, number> = {};
@@ -1318,23 +1515,31 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
       if (b.on && !byId.has(b.on) && !b.landed) { const k = `${b.id}|${b.on}`; path[k] = (path[k] ?? 0) + Math.abs(b.s - before[i * 6]); }
     });
   };
-  const done = () => bodies.every((b) => b.landed || (b.on && Math.abs(b.v) < 1e-12 && (onArc(b) ? Math.abs(arcForce(b).at) < 1e-12 : Math.abs(stage!.acc[b.id] ?? 0) < 1e-12 && !lineOf(b).belt))) && !pendingTimes.size && !forces.some((f) => f.active && (f.until || [...(f.F ?? []), f.along ?? 0].some((x) => typeof x === 'string' && /\b(?:t|v|vx|vy)\b|\bv_/.test(x))));
+  const done = () => !drives.some((d) => d.active || !d.begun) && bodies.every((b) => b.landed || (b.on && Math.abs(b.v) < 1e-12 && (onArc(b) ? Math.abs(arcForce(b).at) < 1e-12 : Math.abs(stage!.acc[b.id] ?? 0) < 1e-12 && !lineOf(b).belt))) && !pendingTimes.size && !forces.some((f) => f.active && (f.until || [...(f.F ?? []), f.along ?? 0].some(changing)));
   for (const f of forces) {
     addWhen(f.after, () => { if (!f.begun) { f.begun = true; f.active = true; record('force_on', f.on); } });
     addWhen(f.until, () => { if (f.active) { const before = snap(); f.active = false; record('force_off', f.on, undefined, before); } });
+  }
+  for (const d of drives) {
+    addWhen(d.after, () => { if (!d.begun) { beginDrive(d); record('drive_on', d.on); } });
+    addWhen(d.until, () => { if (d.active) { const before = snap(); d.active = false; record('drive_off', d.on, undefined, before); } });
   }
   for (const k of kicks) addWhen(k.when, () => { if (!k.done) { const before = snap(); applyKick(k); record('kick', k.on, undefined, before); } });
   for (const k of splits) addWhen(k.when, () => { if (!k.done) { applySplit(k); record('split', k.on); } });
   for (const r of releases) addWhen(r.when, () => { if (!r.done) applyRelease(r); });
   addWhen(spec.until, () => { stopNow = true; });
   for (const r of ropes) { const [ka, kb] = ropeGeometry(r); if (Math.abs(ka * r.a.v + kb * r.b.v) > 1e-9) throw new Error(`绳 ${r.id} 初速度不满足绳长约束；松弛后绷紧尚不支持，请用 ode 或 script`); }
+  for (const d of drives) if (d.active || d.after?.event === 'start' || d.after?.event === 'time' && ev(d.after.t) === 0) beginDrive(d);
   const start = snap();                      // 初始快照（要在各个函数都定义好之后取）
   openStage();
-  const initialActive = forces.filter((f) => f.active).length;
+  const initialActive = forces.filter((f) => f.active).length, initialDrive = drives.map((d) => d.active);
   record('start', '');
+  for (const d of drives) if (d.active) record('drive_on', d.on);
   for (const f of forces) if (f.active && f.until?.event === 'time' && ev(f.until.t) === 0) {
     const before = snap(); f.active = false; record('force_off', f.on, undefined, before);
   }
+  for (const d of drives) if (d.active && d.until?.event === 'time' && ev(d.until.t) === 0) { const before = snap(); d.active = false; record('drive_off', d.on, undefined, before); }
+  if (drives.some((d, i) => d.active !== initialDrive[i])) openStage();
   if (pendingTimes.delete(0)) record('time', '');
   if (forces.filter((f) => f.active).length !== initialActive) openStage();
   let guard = 0, safeTime = t, safeState = pack(), safeEvents = events.length;
@@ -1351,14 +1556,14 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
       immediate.fire();
       openStage();
       safeOn = bodies.map((b) => ({ on: b.on, landed: b.landed }));
-      const after = snap(); for (const e of events.slice(index)) { e.before = before; e.after = after; }
+      closeEvents(index, before);
       if (stopNow || (spec.until && spec.until.event !== 'when' && events.filter((e) => matches(e, spec.until!, vars)).length >= (spec.until.n ?? 1))) break;
       if (opt.stopAfter?.length && opt.stopAfter.every((sp) => events.filter((e) => matches(e, sp, vars)).length >= (sp.n ?? 1))) break;
       continue;
     }
     const g0 = fns.map((e) => e.f());
     let h = Math.min(steady && !fns.some((e) => e.piecewise) ? bigDt : dt, Math.max(tMax - t, 1e-9));
-    if (Number.isFinite(areaMin)) { const fast = Math.max(0, ...bodies.filter((b) => !b.on && !b.landed && b.q).map((b) => Math.hypot(b.vx, b.vy))); if (fast > 0) h = Math.max(Math.min(h, .25 * areaMin / fast), 1e-15); }
+    if (Number.isFinite(areaMin)) { const fast = Math.max(0, ...bodies.filter((b) => (!b.on || drives.length) && !b.landed && b.q).map((b) => b.on ? Math.abs(b.v) : Math.hypot(b.vx, b.vy))); if (fast > 0) h = Math.max(Math.min(h, .25 * areaMin / fast), 1e-15); }
     let st1 = rk4(st0, h);
     if (h > dt && !constAcc) { h = dt; st1 = rk4(st0, h); }
     steady = constAcc;
@@ -1396,10 +1601,21 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
       }
       if (!hit) { unpack(st1); ledger(st0, h); t += h; continue; }
     }
-    for (let it = 0; it < 60 && hi > lo; it++) {  // 二分找最早触发的事件时刻
-      const mid = (lo + hi) / 2;
-      unpack(rk4(st0, mid));
-      if (fns.some((e, k) => armed[k] && e.f() <= 1e-12)) hi = mid; else lo = mid;
+    // 找最早触发的事件时刻：按两端的函数值用割线估计（Illinois 法），一般十次左右收敛；连着两次没缩到一半就对半分，保证一定收敛
+    const tol = Math.max(h * 2 ** -46, t * 2 ** -53);
+    if (hi - lo > tol) {
+      const read = (x: number) => { unpack(rk4(st0, x)); return fns.map((e, k) => (armed[k] ? e.f() - 1e-12 : Infinity)); };
+      let gl = read(lo), gh = read(hi), side = 0, slow = 0;
+      for (let it = 0; it < 240 && hi - lo > tol; it++) {
+        let x = NaN;
+        if (slow < 2) for (let k = 0; k < fns.length; k++) if (gl[k] > 0 && gh[k] <= 0) { const r = lo + (hi - lo) * (gl[k] / (gl[k] - gh[k])); if (!(x <= r)) x = r; }
+        if (!(x > lo && x < hi)) { x = (lo + hi) / 2; slow = 0; }
+        if (!(x > lo && x < hi)) break;   // 已经是相邻的两个浮点数
+        const g = read(x), before = hi - lo;
+        if (g.some((v) => v <= 0)) { hi = x; gh = g; if (side === 1) gl = gl.map((v) => v / 2); side = 1; }
+        else { lo = x; gl = g; if (side === -1) gh = gh.map((v) => v / 2); side = -1; }
+        slow = hi - lo > before / 2 ? slow + 1 : 0;
+      }
     }
     st1 = rk4(st0, hi); unpack(st1);
     ledger(st0, hi);
@@ -1410,7 +1626,7 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
     fns.map((e, k) => ({ e, k })).sort((a, b) => (a.e.priority ?? 0) - (b.e.priority ?? 0)).forEach(({ e, k }) => { if (armed[k] && gs[k] <= 1e-9) e.fire(); });
     openStage();
     safeOn = bodies.map((b) => ({ on: b.on, landed: b.landed }));
-    const after = snap(); for (const e of events.slice(index)) { e.before = before; e.after = after; }
+    closeEvents(index, before);
     if (stopNow || (spec.until && spec.until.event !== 'when' && events.filter((e) => matches(e, spec.until!, vars)).length >= (spec.until.n ?? 1))) break;
     if (opt.stopAfter?.length && opt.stopAfter.every((sp) => events.filter((e) => matches(e, sp, vars)).length >= (sp.n ?? 1))) break;
   } } catch (e) {
@@ -1424,17 +1640,20 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
   if (!failure) record('end', '');
   if (sampleDt) samples.push(end);
   const emGeo: EmGeo[] = emList.map((f) => { const n = (x: Num) => { try { return evaluate(x, { vars: { ...vars, t: 0 } }); } catch { return 0; } }, a = f.area; return { id: f.id, kind: f.kind, E: f.E ? [n(f.E[0]), n(f.E[1])] : undefined, B: f.B === undefined ? undefined : n(f.B), Q: f.Q === undefined ? undefined : n(f.Q), at: f.at ? [n(f.at[0]), n(f.at[1])] : undefined, rect: a && 'x0' in a ? [a.x0, a.y0, a.x1, a.y1] : undefined, circle: a && 'R' in a ? [a.cx, a.cy, a.R] : undefined }; });
+  const pulls: Record<string, V2> = {}; for (const f of forces) if (isPull(f)) { const p = pulls[f.on] ??= [0, 0]; p[0] += evaluate(f.F![0], { vars }); p[1] += evaluate(f.F![1], { vars }); }
   const geo: Geo = {
-    plane: spec.plane ?? 'vertical',
+    plane: spec.plane ?? 'vertical', ...(Object.keys(pulls).length ? { pull: pulls } : {}),
     surfaces: [...surf.values()].map((S) => {
       const o = hostOff(S);
       const marks = Object.fromEntries(Object.entries(S.marks).map(([k, sm]) => { const p = posOn(S, sm); return [k, [p[0] - o[0], p[1] - o[1]]]; }));
       if (S.ground) return { id: S.id, kind: 'ground' as const, y: S.p0[1], marks, host: S.host };
       if (S.arc) return { id: S.id, kind: 'arc' as const, c: S.c, R: S.R, a0: S.a0, a1: S.a0 + (S.sgn * S.len) / S.R, side: S.side, closed: S.next === S.id, marks, host: S.host, tether: S.tether, rough: S.muF > 0 || S.muB > 0 };
       // 输出本地坐标，播放器按采样中的 host 位置平移；不参与物理计算。
-      const end = posOn(S, S.len), rough = S.muF > 0 || S.muB > 0;
+      let low = 0, high = S.len;
+      if (!S.host && (springs.length || drives.length)) for (const s of [...events.map((e) => e.snap), ...samples]) for (const b of bodies) { const q = s.bodies[b.id]; if (q?.on !== S.id || q.s === undefined || !(drives.some((d) => d.on === b.id) || springs.some((sp) => !sp.contact && (sp.a === b || sp.b === b)))) continue; low = Math.min(low, q.s); high = Math.max(high, q.s); }
+      const end = posOn(S, high > S.len * (1 + 1e-9) ? high + S.len * .02 : S.len), begin = low < -1e-9 * S.len ? posOn(S, low - S.len * .02) : S.p0, rough = S.muF > 0 || S.muB > 0;
       const belt = spec.surfaces.find((s) => s.id === S.id)?.speed === undefined ? undefined : S.belt;
-      return { id: S.id, kind: 'seg' as const, rough, p0: S.p0, p1: [end[0] - o[0], end[1] - o[1]] as V2, belt, marks, host: S.host, walls: { start: S.wS, end: S.wE }, rails: spec.surfaces.find((q) => q.id === S.id)?.rails === undefined ? undefined : ev(spec.surfaces.find((q) => q.id === S.id)!.rails) };
+      return { id: S.id, kind: 'seg' as const, rough, p0: begin, p1: [end[0] - o[0], end[1] - o[1]] as V2, belt, marks, host: S.host, walls: { start: S.wS, end: S.wE }, rails: spec.surfaces.find((q) => q.id === S.id)?.rails === undefined ? undefined : ev(spec.surfaces.find((q) => q.id === S.id)!.rails) };
     }),
     bodies: bodies.map((b) => ({ id: b.id, kind: b.kind, L: b.L, m: b.m, walls: { ...b.walls }, look: spec.bodies.find((s) => s.id === b.id)?.look, q: b.q })),
   };
@@ -1442,11 +1661,14 @@ type EvFn = { f: () => number; fire: () => void; immediate?: () => boolean; edge
 }
 
 export function matches(e: EventRec, s: EventSpec, vars: Record<string, number> = {}): boolean {
+  // “某个物体到头了”：离开它所在的轨道就算（从没离开过时，findEvent 按整个过程结束算）
+  if (s.event === 'end' && s.body) return e.type === 'leave' && e.a === s.body;
   // 离开某段轨道（写了 from）：滑上下一段轨道或木板也算离开
   if (s.event === 'leave' && e.type === 'enter' && s.from && e.from === s.from) return !s.body || e.a === s.body;
   if (e.type !== s.event) return false;
+  if (e.type === 'start') return true;   // 开始的那一刻对谁都一样，写了 body 也认
   if (s.name && e.a !== s.name) return false;
-  if (s.event === 'time' && s.t !== undefined && Math.abs(e.t - evaluate(s.t, { vars })) > 1e-9) return false;
+  if (s.event === 'time') return s.t === undefined || Math.abs(e.t - evaluate(s.t, { vars })) <= 1e-9;
   if (e.type === 'same_velocity' && s.bodies) return (!s.body || s.bodies.includes(s.body)) && (!s.to || s.bodies.includes(s.to)) && ((!s.from || s.bodies.includes(s.from))) && ((e.a === s.bodies[0] && e.b === s.bodies[1]) || (e.a === s.bodies[1] && e.b === s.bodies[0]));
   if (e.type === 'same_velocity' && s.body) return (e.a === s.body || e.b === s.body) && (!(s.to || s.from) || (e.a === s.body ? e.b : e.a) === (s.to ?? s.from));
   if (s.body && e.a !== s.body) return false;
@@ -1456,7 +1678,7 @@ export function matches(e: EventRec, s: EventSpec, vars: Record<string, number> 
 }
 
 export function findEvent(r: SimResult, s: EventSpec): EventRec | undefined {
-  const e = r.events.filter((e) => matches(e, s, r.vars))[(s.n ?? 1) - 1];
+  const e = r.events.filter((e) => matches(e, s, r.vars))[(s.n ?? 1) - 1] ?? (s.event === 'end' && s.body && !r.failure ? r.events.find((e) => e.type === 'end') : undefined);
   return e && s.phase ? { ...e, snap: e[s.phase] ?? e.snap } : e;
 }
 
@@ -1493,6 +1715,7 @@ function gauss(A: number[][]): number[] | null {
     if (Math.abs(A[p][c]) < 1e-14) return null;
     [A[c], A[p]] = [A[p], A[c]];
     for (let r = 0; r < n; r++) if (r !== c) {
+      if (A[r][c] === 0) continue;   // 联立的物体多时大部分是 0，不用算
       const k = A[r][c] / A[c][c];
       for (let j = c; j <= n; j++) A[r][j] -= k * A[c][j];
     }
@@ -1501,10 +1724,10 @@ function gauss(A: number[][]): number[] | null {
 }
 
 /** 按解析式演示：物体位置由题目给的 t 的函数决定，不做动力学模拟。取值仍可读，但只算“仅代数”。 */
-function simulateScript(spec: SceneSpec, vars: Record<string, number>, opt: { sample?: number; times?: number[] } = {}): SimResult {
+function simulateScript(spec: SceneSpec, vars: Record<string, number>, opt: { sample?: number; times?: number[]; forces?: boolean } = {}): SimResult {
   const sc = spec.script!, base = simulate({ ...spec, script: undefined, bodies: [], ropes: [], tMax: 0, forces: [], springs: [], collisions: [], friction: [], kicks: [], fields: [], resistance: [], until: undefined }, vars);
   const at = (x: Num | undefined, t: number, extra: Record<string, number> = {}) => (x === undefined ? 0 : evaluate(x, { vars: { ...vars, t, ...extra } }));
-  const T = at(sc.duration, 0), ids = Object.entries(sc.bodies ?? {}), step = opt.sample || 1 / 60, h = 1e-3;
+  const T = at(sc.duration, 0), ids = Object.entries(sc.bodies ?? {}), step = frameStep(T, opt.sample || 1 / 60), h = 1e-3;
   const pos = (b: ScriptBody, t: number) => [at(b.x, t), at(b.y, t), at(b.z, t)];
   const frame = (t: number): Snapshot => {
     const bodies: Snapshot['bodies'] = {};
@@ -1520,24 +1743,32 @@ function simulateScript(spec: SceneSpec, vars: Record<string, number>, opt: { sa
     };
     return { t, bodies, heat: {}, path: {}, counts: {}, springs: {}, script };
   };
-  const samples: Snapshot[] = []; for (let t = 0; t < T; t += step) samples.push(frame(t));
+  const frames = () => { const samples: Snapshot[] = []; for (let t = 0; t < T; t += step) samples.push(frame(t)); return samples; }, samples = opt.forces === false ? [] : frames();   // 试算时逐帧的取样用到才算
   const start = frame(0), end = frame(T);
   const events: EventRec[] = [{ type: 'start', a: '', t: 0, snap: start }, ...(sc.marks ?? []).map((m) => { const t = at(m.t, 0); return { type: 'mark', a: m.label, b: m.label, t, snap: frame(t) }; }), ...(opt.times ?? []).map((t) => ({ type: 'time', a: '', t, snap: frame(t) })), { type: 'end', a: '', t: T, snap: end }].sort((p, q) => p.t - q.t);
   const geo: Geo = { ...base.geo, bodies: ids.map(([id, b]) => ({ id, kind: b.kind ?? 'ball', L: at(b.length, 0), m: at(b.m, 0), look: b.look })) };
-  return { ...base, script: true, events, stages: [{ t0: 0, t1: T, modes: [], acc: {} }], samples, start, end, geo };
+  const r: SimResult = { ...base, script: true, events, stages: [{ t0: 0, t1: T, modes: [], acc: {} }], samples, start, end, geo };
+  return opt.forces === false ? lazily(r, 'samples', frames) : r;
 }
 
 /** 直流电路：节点电压法。理想导线、电流表用极小电阻，电压表、电容、断开的开关用极大电阻；电源用诺顿等效。表达式可含 t，用于滑动变阻器扫描和交变电源。 */
-function simulateCircuit(spec: SceneSpec, vars: Record<string, number>, opt: { sample?: number; times?: number[] } = {}): SimResult {
+function simulateCircuit(spec: SceneSpec, vars: Record<string, number>, opt: { sample?: number; times?: number[]; forces?: boolean } = {}): SimResult {
   const c = spec.circuit!, base = simulate({ ...spec, circuit: undefined, surfaces: [], bodies: [], tMax: 0, until: undefined }, vars);
-  const at = (x: Num | undefined, t: number, d = 0) => (x === undefined ? d : evaluate(x, { vars: { ...vars, t } }));
-  let solving = false;
+  // 每个元件每一步都要取值，灯泡还要迭代几十次：已知量只放一份，每次只改时间 t
+  const E: Record<string, number> = { ...vars, t: 0 }, env = { vars: E };
+  const at = (x: Num | undefined, t: number, d = 0) => { if (x === undefined) return d; if (typeof x === 'number') return x; E.t = t; return evaluate(x, env); };
   const names = Object.keys(c.nodes), index = new Map(names.slice(1).map((n, i) => [n, i])), n = names.length - 1;
+  // 一个场景里可以有几个互不相连的电路（图甲、图乙）：第一个以外的每一个也各取一个接点当零电势，不然它的电势定不下来
+  const joined = new Map(names.map((m) => [m, m])), rootOf = (m: string): string => { while (joined.get(m) !== m) m = joined.get(m)!; return m; };
+  for (const e of c.elements) if (joined.has(e.a) && joined.has(e.b)) joined.set(rootOf(e.a), rootOf(e.b));
+  const zeros = [...new Map([...names].reverse().map((m) => [rootOf(m), m])).values()].flatMap((m) => index.get(m) ?? []);
+  // 每一步都要用的端点序号（-1 是零电势点）和读数名字，先备好
+  const endA = c.elements.map((e) => index.get(e.a) ?? -1), endB = c.elements.map((e) => index.get(e.b) ?? -1), reads = c.elements.map((e) => ({ U: `U_${e.id}`, I: `I_${e.id}`, Is: `Is_${e.id}`, q: `q_${e.id}`, R: `R_${e.id}` }));
   // 小灯泡的伏安曲线：按当前电压查表得电阻，迭代到收敛
   const curves = new Map(c.elements.filter((e) => e.curve).map((e) => [e.id, e.curve!.map((p) => [at(p[0], 0), at(p[1], 0)]).sort((a, b) => a[0] - b[0])]));
   const lastU: Record<string, number> = {};
   const curveR = (e: CircuitElement) => { const pts = curves.get(e.id)!, u = Math.abs(lastU[e.id] ?? pts[Math.floor(pts.length / 2)][0]); let i = 1; while (i < pts.length - 1 && pts[i][0] < u) i++; const [u0, i0] = pts[i - 1], [u1, i1] = pts[i], cur = i0 + (i1 - i0) * (u - u0) / (u1 - u0 || 1); return Math.max(u, 1e-6) / Math.max(cur, 1e-9); };
-  const nonlinear = curves.size > 0;
+  const curved = c.elements.filter((e) => e.curve);
   // 电容瞬态：每步把电容换成电压源串小电阻（后向欧拉）
   const caps = c.elements.filter((e) => e.kind === 'capacitor'), dyn = !!c.transient && caps.length > 0;
   const resistanceOf = (e: CircuitElement, t: number) => {
@@ -1549,40 +1780,52 @@ function simulateCircuit(spec: SceneSpec, vars: Record<string, number>, opt: { s
     return Math.max(at(e.R, t), 1e-7);
   };
   const solve = (t: number, vc?: Record<string, number>, hstep?: number): CircuitFrame => {
-    if (nonlinear && !solving) { solving = true; let f = solve(t, vc, hstep); for (let k = 0; k < 60; k++) { let moved = 0; for (const id of curves.keys()) { const u = f.U[id], old = lastU[id] ?? u; lastU[id] = old + (u - old) * .5; moved = Math.max(moved, Math.abs(u - old)); } f = solve(t, vc, hstep); if (moved < 1e-9) break; } solving = false; return f; }
-    const A = Array.from({ length: n }, () => new Array(n + 1).fill(0));
-    const stamp = (a: string, b: string, G: number, I: number) => {   // I：电流源从 b 流向 a
-      const i = index.get(a), j = index.get(b);
-      if (i !== undefined) { A[i][i] += G; A[i][n] += I; if (j !== undefined) A[i][j] -= G; }
-      if (j !== undefined) { A[j][j] += G; A[j][n] -= I; if (i !== undefined) A[j][i] -= G; }
+    // 这一刻的元件参数先取好（电源内阻和电动势、电容、电阻）；灯泡迭代时只有灯泡的电阻在变
+    const charging = (e: CircuitElement) => e.kind === 'capacitor' && !!vc && !!hstep;
+    const own = c.elements.map((e) => e.kind === 'battery' ? Math.max(at(e.r, t), 1e-6) : charging(e) ? at(e.C, t, 1) : e.curve ? 0 : resistanceOf(e, t)), emf = c.elements.map((e) => e.kind === 'battery' ? at(e.E, t) : 0);
+    const R = (e: CircuitElement, k: number) => e.curve ? curveR(e) : own[k];
+    const nodes = (): number[] => {
+      const A = Array.from({ length: n }, () => new Array(n + 1).fill(0));
+      const stamp = (k: number, G: number, I: number) => {   // I：电流源从 b 流向 a
+        const i = endA[k], j = endB[k];
+        if (i >= 0) { A[i][i] += G; A[i][n] += I; if (j >= 0) A[i][j] -= G; }
+        if (j >= 0) { A[j][j] += G; A[j][n] -= I; if (i >= 0) A[j][i] -= G; }
+      };
+      for (let i = 0; i < n; i++) A[i][i] += 1e-13;
+      for (const i of zeros) A[i][i] += 1;
+      c.elements.forEach((e, k) => {
+        if (e.kind === 'battery') stamp(k, 1 / own[k], emf[k] / own[k]);
+        else if (charging(e)) { const G = own[k] / hstep!; stamp(k, G, G * (vc![e.id] ?? 0)); }
+        else stamp(k, 1 / R(e, k), 0);
+      });
+      const x = n ? gauss(A) : [];
+      if (!x) throw new Error('电路方程解不出来，请检查有没有悬空的节点');
+      return x;
     };
-    for (let i = 0; i < n; i++) A[i][i] += 1e-13;
-    for (const e of c.elements) {
-      if (e.kind === 'battery') { const r = Math.max(at(e.r, t), 1e-6); stamp(e.a, e.b, 1 / r, at(e.E, t) / r); }
-      else if (e.kind === 'capacitor' && vc && hstep) { const Cc = at(e.C, t, 1), G = Cc / hstep; stamp(e.a, e.b, G, G * (vc[e.id] ?? 0)); }
-      else stamp(e.a, e.b, 1 / resistanceOf(e, t), 0);
-    }
-    const x = n ? gauss(A) : [];
-    if (!x) throw new Error('电路方程解不出来，请检查有没有悬空的节点');
-    const V: Record<string, number> = { [names[0]]: 0 }; names.slice(1).forEach((m, i) => { V[m] = x[i]; });
-    const I: Record<string, number> = {}, U: Record<string, number> = {};
-    for (const e of c.elements) {
-      const u = V[e.a] - V[e.b]; U[e.id] = u;
-      I[e.id] = e.kind === 'battery' ? (at(e.E, t) - u) / Math.max(at(e.r, t), 1e-6) : e.kind === 'capacitor' && vc && hstep ? at(e.C, t, 1) * (u - (vc[e.id] ?? 0)) / hstep : u / resistanceOf(e, t);
-    }
-    const Is = Object.fromEntries(c.elements.map((e) => [e.id, e.kind === 'battery' ? -I[e.id] : I[e.id]]));   // 元件声明 a → b 为正
+    let x = nodes();
+    const volt = (m: string) => m === names[0] ? 0 : x[index.get(m)!];
+    if (curved.length) for (let k = 0; k < 60; k++) { let moved = 0; for (const e of curved) { const u = volt(e.a) - volt(e.b), old = lastU[e.id] ?? u; lastU[e.id] = old + (u - old) * .5; moved = Math.max(moved, Math.abs(u - old)); } x = nodes(); if (moved < 1e-9) break; }
+    const V: Record<string, number> = { [names[0]]: 0 }; for (let i = 0; i < n; i++) V[names[i + 1]] = x[i];
+    const I: Record<string, number> = {}, U: Record<string, number> = {}, Is: Record<string, number> = {};   // Is：元件声明 a → b 为正
+    c.elements.forEach((e, k) => {
+      const u = (endA[k] < 0 ? 0 : x[endA[k]]) - (endB[k] < 0 ? 0 : x[endB[k]]); U[e.id] = u;
+      const i = I[e.id] = e.kind === 'battery' ? (emf[k] - u) / own[k] : charging(e) ? own[k] * (u - (vc![e.id] ?? 0)) / hstep! : u / R(e, k);
+      Is[e.id] = e.kind === 'battery' ? -i : i;
+    });
     return { V, I, U, Is };
   };
-  const T = at(c.duration, 0, 6), step = opt.sample || 1 / 60;
+  const T = at(c.duration, 0, 6), step = frameStep(T, opt.sample || 1 / 60);
   const M = 3000, hs = T / M, states: Record<string, number>[] = [];
   if (dyn) { let v = Object.fromEntries(caps.map((e) => [e.id, at(e.U0, 0, 0)])); states.push(v); for (let i = 1; i <= M; i++) { const f = solve(i * hs, v, hs); v = Object.fromEntries(caps.map((e) => [e.id, f.U[e.id]])); states.push(v); } }
   const frame = (t: number): Snapshot => {
     const i = dyn ? Math.min(M, Math.max(1, Math.ceil(t / hs))) : 0, f = dyn ? solve(t, states[i - 1], hs) : solve(t), vals: Record<string, number> = {};
-    for (const e of c.elements) { vals[`U_${e.id}`] = f.U[e.id]; vals[`I_${e.id}`] = f.I[e.id]; vals[`Is_${e.id}`] = f.Is[e.id]; if (e.kind === 'capacitor') vals[`q_${e.id}`] = at(e.C, t, 0) * f.U[e.id]; if (e.curve) vals[`R_${e.id}`] = f.U[e.id] / (f.I[e.id] || 1e-30); }
+    c.elements.forEach((e, k) => { const to = reads[k], u = f.U[e.id], i = f.I[e.id]; vals[to.U] = u; vals[to.I] = i; vals[to.Is] = f.Is[e.id]; if (e.kind === 'capacitor') vals[to.q] = at(e.C, t, 0) * u; if (e.curve) vals[to.R] = u / (i || 1e-30); });
     return { t, bodies: {}, heat: {}, path: {}, counts: {}, springs: {}, circuit: f, vals };
   };
-  const samples: Snapshot[] = []; for (let t = 0; t < T; t += step) samples.push(frame(t));
+  const frames = () => { const samples: Snapshot[] = []; for (let t = 0; t < T; t += step) samples.push(frame(t)); return samples; }, samples = opt.forces === false ? [] : frames();   // 试算时逐帧的取样用到才算
   const start = frame(0), end = frame(T);
   const events: EventRec[] = [{ type: 'start', a: '', t: 0, snap: start }, ...(c.marks ?? []).map((m) => { const t = at(m.t, 0); return { type: 'mark', a: m.label, b: m.label, t, snap: frame(t) }; }), ...(opt.times ?? []).map((t) => ({ type: 'time', a: '', t, snap: frame(t) })), { type: 'end', a: '', t: T, snap: end }].sort((p, q) => p.t - q.t);
-  return { ...base, script: true, events, stages: [{ t0: 0, t1: T, modes: [], acc: {} }], samples, start, end, circuit: { nodes: Object.fromEntries(Object.entries(c.nodes).map(([k, p]) => [k, [at(p[0], 0), at(p[1], 0)] as V2])), elements: c.elements.map((e) => ({ id: e.id, kind: e.kind, a: e.a, b: e.b })) } };
+  const r: SimResult = { ...base, script: true, events, stages: [{ t0: 0, t1: T, modes: [], acc: {} }], samples, start, end, circuit: { nodes: Object.fromEntries(Object.entries(c.nodes).map(([k, p]) => [k, [at(p[0], 0), at(p[1], 0)] as V2])), elements: c.elements.map((e) => ({ id: e.id, kind: e.kind, a: e.a, b: e.b })) } };
+  if (opt.forces === false) lazily(r, 'samples', frames);
+  exactSnap.set(r, frame); return r;   // “电流到 0.2 A 时”这类时刻按电路方程找，不受取样间隔影响
 }

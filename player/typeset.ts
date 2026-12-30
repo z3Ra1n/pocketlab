@@ -1,6 +1,11 @@
 // 把 AI 写的普通文字排成试卷的样子：物理量斜体、单位正体、下标和希腊字母用公式排，中文不动。
 // 只负责切分和转换，真正渲染由调用方交给 KaTeX。
 
+/** 题目里的文字放进 HTML 前都要过这一步：题目可能是别人发来的，不能让它带进标签 */
+export const escapeHtml = (x: unknown) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+/** 元件、物体的名字：R_1、R1 排成斜体带下标，其余原样 */
+export const idHtml = (id: string) => escapeHtml(id).replace(/^([A-Za-z])_?(\d+)$/, '<em>$1</em><sub>$2</sub>');
+
 const GREEK: Record<string, string> = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'varepsilon', ζ: 'zeta', η: 'eta', θ: 'theta', λ: 'lambda', μ: 'mu', ν: 'nu', ξ: 'xi', π: 'pi', ρ: 'rho', σ: 'sigma', τ: 'tau', φ: 'varphi', ϕ: 'varphi', χ: 'chi', ψ: 'psi', ω: 'omega', Γ: 'Gamma', Δ: 'Delta', Θ: 'Theta', Λ: 'Lambda', Π: 'Pi', Σ: 'Sigma', Φ: 'Phi', Ψ: 'Psi', Ω: 'Omega' };
 const SUB: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₐ': 'a', 'ₑ': 'e', 'ₒ': 'o', 'ₓ': 'x', 'ₕ': 'h', 'ₖ': 'k', 'ₗ': 'l', 'ₘ': 'm', 'ₙ': 'n', 'ₚ': 'p', 'ₛ': 's', 'ₜ': 't' };
 const SUP: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-', 'ⁿ': 'n' };
@@ -64,6 +69,7 @@ export function plainToTex(run: string): string {
   while ((m = re.exec(run))) {
     const unit = m[3];
     if (!UNIT.test(unit.replace(/⁻¹/g, ''))) continue;
+    if (/^[₀-₉_]/.test(run.slice(m.index + m[0].length))) continue;   // 2nm₀g 是 2·n·m₀·g，不是纳米
     if (!m[2] && /^[a-zA-Z]$/.test(unit) && !/^[NJWVAKTCFH]$/.test(unit) ) continue;   // 2m、3t 贴着写是系数乘字母
     if (!m[2] && /^(?:[A-Z])$/.test(unit) && /[a-zα-ω]/.test(run.slice(m.index + m[0].length, m.index + m[0].length + 1))) continue;
     parts.push(atoms(run.slice(last, m.index)), atoms(m[1]), `\\,\\mathrm{${atoms(unit).replace(/\\mu /g, '\\mu ').replace(/\\Omega /g, '\\Omega ')}}`);

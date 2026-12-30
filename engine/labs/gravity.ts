@@ -41,7 +41,7 @@ export function gravity(sp: GravitySpec, vars: Record<string, number>): LabOut {
   const colors = [red, blue, green, amber];
   const full = B.map((_, i) => hist.map((p) => [p[4 * i], p[4 * i + 1]]).filter((_, k) => k % 3 === 0));
   const frame = (t: number) => {
-    const i = Math.min(hist.length - 1, Math.round(t / T * (hist.length - 1))), p = hist[i], d: Prim[] = [], vals: Record<string, number> = {};
+    const i = Math.min(hist.length - 1, Math.round(t / T * (hist.length - 1))), p = hist[i], d: Prim[] = [], vals: Record<string, number> = {}, A = acc(p), hq = B.indexOf(heavy);
     B.forEach((b, q) => {
       const col = colors[q % 4], c = b === heavy && heavy.m > 1e3 * Math.min(...B.map((x) => x.m || 1)) ? soft : col;
       void c;
@@ -49,9 +49,17 @@ export function gravity(sp: GravitySpec, vars: Record<string, number>): LabOut {
       d.push({ k: 'circle', at: [x, y], rp: b === heavy ? 20 : 8, fill: b === heavy ? '#3d7fb8' : col, c: ink, w: 1.4 });
       d.push({ k: 'text', at: [x, y], s: b.id, c: ink, size: 14, dy: b === heavy ? -26 : -14, bold: true });
       if (v > 1e-12 && b !== heavy) { const L = (X1 - X0 + Y1 - Y0) * .07; d.push({ k: 'line', p: [[x, y], [x + vx / v * L, y + vy / v * L]], c: blue, w: 2.2, arrow: true }); }
-      const Ek = .5 * b.m * v * v, Ep = b === heavy ? 0 : -G * heavy.m * b.m / r, E = Ek + Ep;
-      Object.assign(vals, { [`x_${b.id}`]: x, [`y_${b.id}`]: y, [`v_${b.id}`]: v, [`r_${b.id}`]: r, [`Ek_${b.id}`]: Ek, [`Ep_${b.id}`]: Ep, [`E_${b.id}`]: E, [`a_${b.id}`]: b === heavy ? 0 : G * heavy.m / (r * r), [`rmin_${b.id}`]: rmin[q], [`rmax_${b.id}`]: rmax[q] });
-      if (b !== heavy) { vals[`sma_${b.id}`] = -G * heavy.m * b.m / (2 * E); vals[`T_${b.id}`] = period[q] ?? 2 * Math.PI * Math.sqrt(Math.abs(vals[`sma_${b.id}`]) ** 3 / (G * heavy.m)); }
+      const Ek = .5 * b.m * v * v, Ep = b === heavy ? 0 : -B.reduce((s, o, j) => j === q ? s : s + G * o.m * b.m / Math.hypot(p[4 * j] - x, p[4 * j + 1] - y), 0), E = Ek + Ep;
+      Object.assign(vals, { [`x_${b.id}`]: x, [`y_${b.id}`]: y, [`v_${b.id}`]: v, [`r_${b.id}`]: r, [`Ek_${b.id}`]: Ek, [`Ep_${b.id}`]: Ep, [`E_${b.id}`]: E, [`a_${b.id}`]: Math.hypot(A[2 * q], A[2 * q + 1]), [`rmin_${b.id}`]: rmin[q], [`rmax_${b.id}`]: rmax[q] });
+      // 每个天体单独产生的加速度（地球、月球各拉多少）
+      B.forEach((o, j) => { if (j !== q) vals[`a_${b.id}_${o.id}`] = G * o.m / ((p[4 * j] - x) ** 2 + (p[4 * j + 1] - y) ** 2); });
+      // 半长轴和周期看相对中心天体的运动；中心天体也在动（双星）时用两者质量之和。飞走不回来的轨道没有这两个量
+      if (b !== heavy) {
+        const mu = G * (heavy.m + (heavy.fixed ? 0 : b.m)), sma = 1 / (2 / r - ((vx - p[4 * hq + 2]) ** 2 + (vy - p[4 * hq + 3]) ** 2) / mu);
+        // 别的天体也拉得明显时（占万分之三以上），两个天体的公式不成立：没有半长轴，周期只用真正转完一圈量出来的
+        const pull = (k: number) => B.reduce((s, o, j) => { if (j === q || j === hq) return s; const dx = p[4 * j] - p[4 * k], dy = p[4 * j + 1] - p[4 * k + 1], R = Math.hypot(dx, dy) ** 3; return [s[0] + G * o.m * dx / R, s[1] + G * o.m * dy / R]; }, [0, 0]), mine = pull(q), its = heavy.fixed ? [0, 0] : pull(hq), alone = Math.hypot(mine[0] - its[0], mine[1] - its[1]) <= 3e-4 * mu / r ** 2;
+        if (!alone) { if (period[q] !== undefined) vals[`T_${b.id}`] = period[q]!; } else if (sma > 0 && sma < 1e9 * r) { vals[`sma_${b.id}`] = sma; vals[`T_${b.id}`] = period[q] ?? 2 * Math.PI * Math.sqrt(sma ** 3 / mu); }
+      }
     });
     return { draw: d, vals };
   };

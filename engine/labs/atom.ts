@@ -13,22 +13,33 @@ export type AtomSpec = {
 };
 const H = 4.1357e-15, C = 3e8;   // eV·s, m/s
 export function atom(sp: AtomSpec, vars: Record<string, number>): LabOut {
-  if (sp.light) return photo(sp, vars);
+  const lit = sp.light, levels = sp.levels !== undefined || sp.hydrogen !== undefined;
+  if (lit && (sp.metal || !levels)) return photo(sp, vars);
+  if (!sp.levels) { const n = num(sp.hydrogen, vars, 5); if (!(n >= 1 && n <= 60)) throw new Error('原子：hydrogen 写列到第几级，1 到 60'); }
+  if ((sp.jumps?.length ?? 0) > 2000) throw new Error('原子：jumps 太多了，最多 2000 条');
   const E = sp.levels ? sp.levels.map((e) => num(e, vars)) : Array.from({ length: Math.round(num(sp.hydrogen, vars, 5)) }, (_, i) => -13.6 / (i + 1) ** 2);
   const W0 = sp.metal ? num(sp.metal.W0, vars) : undefined;
+  if (E.length > 60) throw new Error('原子：最多列到第 60 个能级');
+  for (const [said, n] of [['all', sp.all], ...(sp.jumps ?? []).flatMap((j, i) => [[`jumps[${i}].from`, j?.from], [`jumps[${i}].to`, j?.to]])] as [string, unknown][]) if (n !== undefined && !(Number.isInteger(n) && (n as number) >= 1 && (n as number) <= E.length)) throw new Error(`原子：${said} 写了第 ${n} 级，但只列了 ${E.length} 个能级（从 1 数起），请补全 levels 或 hydrogen，或改正级数`);
   let jumps = sp.jumps ?? [];
   if (sp.all) { jumps = []; for (let a = sp.all; a > 1; a--) for (let b = a - 1; b >= 1; b--) jumps.push({ from: a, to: b }); }
+  // 光照射原子（没有写金属）：光子能量正好等于两个能级之差（差不到 1%，题目常量只给两三位）才吸收，从低能级跃迁到高能级
+  const photon = lit ? photonOf(lit, vars) : undefined, meets = (nu: number) => { for (let a = 0; a < E.length; a++) for (let b = a + 1; b < E.length; b++) if (Math.abs(H * nu / (E[b] - E[a]) - 1) < .01) return [a, b]; return undefined; };
+  if (lit) { const m = meets(photon!(0)); jumps = jumps.map((j) => m && Math.min(j.from, j.to) === m[0] + 1 && Math.max(j.from, j.to) === m[1] + 1 ? { from: m[0] + 1, to: m[1] + 1 } : j); if (m && !jumps.length) jumps = [{ from: m[0] + 1, to: m[1] + 1 }]; }
   const per = 1.6, T = num(sp.duration, vars, Math.max(per * jumps.length, 3));
   // 画面高度用能量的压缩刻度，基态不至于把上面挤成一团
   const order = [...new Set([...E, 0])].sort((a, b) => a - b), Y = (e: number) => order.indexOf(e) / (order.length - 1);   // 能级图是示意图：等距排开，数值写在旁边
   const stat: Prim[] = [];
   E.forEach((e, i) => { stat.push({ k: 'line', p: [[0, Y(e)], [1, Y(e)]], c: ink, w: 2 }, { k: 'text', at: [-.03, Y(e)], s: `n = ${i + 1}`, c: ink, size: 13, align: 'right', dy: 5 }, { k: 'text', at: [1.03, Y(e)], s: `${fixed(e, 2)} eV`, c: soft, size: 13, align: 'left', dy: 5 }); });
   if (E.at(-1)! < 0) stat.push({ k: 'line', p: [[0, Y(0)], [1, Y(0)]], c: soft, w: 1.2, dash: [6, 4] }, { k: 'text', at: [1.03, Y(0)], s: '0 eV（电离）', c: soft, size: 13, align: 'left', dy: 5 });
+  // 能量差一样的跃迁发出同一种光，只算一条谱线
+  const gaps = jumps.map((j) => Math.abs(E[j.from - 1] - E[j.to - 1])).sort((a, b) => a - b), lines = gaps.filter((g, i) => !i || g - gaps[i - 1] > 1e-9 * g).length;
   const frame = (t: number) => {
-    const draw: Prim[] = [], vals: Record<string, number> = { lines: sp.all ? sp.all * (sp.all - 1) / 2 : jumps.length };
+    const draw: Prim[] = [], vals: Record<string, number> = { lines };
     E.forEach((e, i) => { vals[`E_${i + 1}`] = e; });
     jumps.forEach((j, i) => {
       const dE = Math.abs(E[j.from - 1] - E[j.to - 1]), id = `${j.from}${j.to}`, nu = dE / H, lam = H * C / dE; vals[`dE_${id}`] = dE; vals[`nu_${id}`] = nu; vals[`lambda_${id}`] = lam;
+      if (lit) { const back = `${j.to}${j.from}`; vals[`dE_${back}`] = dE; vals[`nu_${back}`] = nu; vals[`lambda_${back}`] = lam; }
       if (W0 !== undefined) { vals[`Ek_${id}`] = dE - W0; vals[`Uc_${id}`] = Math.max(dE - W0, 0); vals[`emit_${id}`] = dE >= W0 ? 1 : 0; }
       const x = .12 + .76 * (i + .5) / Math.max(jumps.length, 1), done = (t / T) * jumps.length, f = Math.max(0, Math.min(1, done - i));
       if (f <= 0) return;
@@ -36,19 +47,25 @@ export function atom(sp: AtomSpec, vars: Record<string, number>): LabOut {
       draw.push({ k: 'line', p: [[x, a], [x, a + (b - a) * f]], c, w: 2.4, arrow: true });
       if (f >= 1) draw.push({ k: 'text', at: [x, (a + b) / 2], s: `${fixed(dE, 2)} eV`, c, size: 12, dx: 6, align: 'left' });
     });
-    if (W0 !== undefined) draw.push({ k: 'text', at: [.5, -.08], s: `金属逸出功 W₀ = ${fixed(W0, 2)} eV`, c: amber, size: 13 });
+    if (lit) {
+      const nu = photon!(t), Eph = H * nu, m = meets(nu); Object.assign(vals, { nu, lambda: C / nu, Eph, intensity: num(lit.intensity, vars, 1, t), absorb: m ? 1 : 0 });
+      const pts: number[][] = []; for (let i = 0; i <= 30; i++) pts.push([-.16 + .26 * i / 30, .5 + .02 * Math.sin(i * 1.2 - t * 6)]);
+      draw.push({ k: 'line', p: pts, c: m ? red : soft, w: 1.8, arrow: true }, { k: 'text', at: [.5, -.08], s: `光子能量 hν = ${fixed(Eph, 2)} eV${m ? '，等于能级差，被吸收' : '，不等于任何能级差，不吸收'}`, c: m ? red : soft, size: 13 });
+    } else if (W0 !== undefined) draw.push({ k: 'text', at: [.5, -.08], s: `金属逸出功 W₀ = ${fixed(W0, 2)} eV`, c: amber, size: 13 });
     return { draw, vals };
   };
   return { name: '能级', T, view: [-.2, -.14, 1.24, 1.08], frame, flat: true, stat };
 }
 
+/** 入射光的频率（可随时间变） */
+const photonOf = (L: NonNullable<AtomSpec['light']>, vars: Record<string, number>) => (t: number) => { if (L.nu !== undefined) return num(L.nu, vars, 0, t); if (L.lambda !== undefined) return C / num(L.lambda, vars, 0, t); throw new Error('atom.light 要写 nu（频率）或 lambda（波长）'); };
 /** 光电效应：Ek = hν − W0，遏止电压 Uc = Ek/e，截止频率 νc = W0/h；饱和光电流与光强成正比；
  *  光电管电压 U ≥ 0 时达到饱和，−Uc < U < 0 时按能越过反向电场的光电子比例（最大初动能均匀分布的示意模型）减小，U ≤ −Uc 时为 0 */
 function photo(sp: AtomSpec, vars: Record<string, number>): LabOut {
-  if (!sp.metal) throw new Error('光电效应：light 要配合 metal.W0（逸出功，eV）');
+  if (!sp.metal) throw new Error('atom.light 要配合 metal.W0（照射金属，光电效应，单位 eV），或配合 levels、hydrogen（照射原子，能级跃迁）');
   const T = num(sp.duration, vars, 3), W0 = num(sp.metal.W0, vars), L = sp.light!;
   const at = (x: Num | undefined, t: number, d = 0) => num(x, vars, d, t);
-  const nuOf = (t: number) => { if (L.nu !== undefined) return at(L.nu, t); if (L.lambda !== undefined) return C / at(L.lambda, t); throw new Error('光电效应：light 要写 nu（频率）或 lambda（波长）'); };
+  const nuOf = photonOf(L, vars);
   const nuC = W0 / H, nus = Array.from({ length: 41 }, (_, i) => nuOf(T * i / 40)), nuMax = Math.max(...nus, nuC) * 1.25;
   const stat: Prim[] = [];
   // 右边 Ek–ν 图：斜率 h，横截距 νc，纵截距 −W0

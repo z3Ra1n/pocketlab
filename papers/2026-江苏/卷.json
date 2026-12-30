@@ -1,0 +1,151 @@
+{
+ "name": "2026 江苏",
+ "title": "2026 年高考物理（江苏卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电子垂直射入匀强磁场的运动轨迹",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "直流特高压输电的线路损耗",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "锶原子钟的跃迁辐射频率",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "排球水平飞出落点比较",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "氪 81 衰变与 m-t 图像",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "等势面与电场力做功",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "地月空间逆行轨道上的引力比较",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "肥皂泡彩色环纹（薄膜干涉）",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "单选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "汽车玻璃反光与偏振滤光片",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "单选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "线框、电磁感应",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "单选",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆内壁弹性碰撞的冲量与动量之比",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "用手机记录电容器的充放电过程",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "压缩空气储能的等温压缩",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "拱形桥最高点的向心加速度与合力",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电磁悬浮与驱动的巡检机器人",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹簧连接三球与弹性碰撞",
+   "sec": "力学",
+   "state": "engine"
+  }
+ ]
+}

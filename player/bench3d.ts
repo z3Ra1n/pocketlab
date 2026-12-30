@@ -4,24 +4,31 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { SimResult, Snapshot } from '../engine/sim.ts';
+import { mapColor, theme, themeCanvas } from './theme.ts';
+import { idHtml } from './typeset.ts';
 
 type Tag = { node: HTMLDivElement; anchor: THREE.Vector3; id: string; kind: string };
 type Meter = { needle: THREE.Object3D; range: number; id: string; volt: boolean };
 type Lamp = { glow: THREE.MeshStandardMaterial; light: THREE.PointLight; id: string };
 type Rheo = { slider: THREE.Object3D; id: string; len: number; lo: number; hi: number };
 type Sw = { lever: THREE.Object3D; id: string };
-const std = (color: string, more: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: .5, metalness: .1, ...more });
+const std = (color: string, more: THREE.MeshStandardMaterialParameters = {}) => { const c = more.map ? color : mapColor(color); return new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .1, ...(theme.three.flat && !more.map ? { emissive: c, emissiveIntensity: .12 } : {}), ...more }); };
 
-let woodTex: HTMLCanvasElement | undefined;
+const woodTex = new Map<string, HTMLCanvasElement>();
 function woodCanvas() {
-  if (woodTex) return woodTex;
+  const hit = woodTex.get(theme.id); if (hit) return hit;
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!;
+  if (theme.id !== 'paper') {   // 暗夜：桌面换成深底网格
+    const T = theme.three; g.fillStyle = T.desk; g.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i <= 64; i++) { g.fillStyle = i % 8 ? T.deskLine : T.deskMajor; g.fillRect(i * 16, 0, i % 8 ? 1 : 2, 1024); g.fillRect(0, i * 16, 1024, i % 8 ? 1 : 2); }
+    woodTex.set(theme.id, c); return c;
+  }
   g.fillStyle = '#b48a5c'; g.fillRect(0, 0, 1024, 1024);
   for (let i = 0; i < 260; i++) { const y = (i * 37) % 1024, a = .03 + (i % 7) * .012; g.strokeStyle = i % 2 ? `rgba(80,48,20,${a})` : `rgba(255,226,180,${a})`; g.lineWidth = 1 + (i % 5); g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x * .011 + i) * 7); g.stroke(); }
-  return woodTex = c;
+  woodTex.set(theme.id, c); return c;
 }
 function dial(volt: boolean, range: number, letters = false) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 400; const g = c.getContext('2d')!;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 400; const g = c.getContext('2d')!; themeCanvas(g);
   g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, 512, 400); g.strokeStyle = '#1a262a'; g.fillStyle = '#1a262a'; g.lineWidth = 3;
   const cx = 256, cy = 330, R = 250; g.beginPath(); g.arc(cx, cy, R, -Math.PI * .78, -Math.PI * .22); g.stroke();
   for (let i = 0; i <= 30; i++) { const a = -Math.PI * .78 + Math.PI * .56 * i / 30, l = i % 10 === 0 ? 30 : i % 5 === 0 ? 20 : 12; g.beginPath(); g.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.lineTo(cx + Math.cos(a) * (R - l), cy + Math.sin(a) * (R - l)); g.stroke(); if (i % 10 === 0 && (!letters || i === 0)) { g.font = '600 30px "Times New Roman"'; g.textAlign = 'center'; g.fillText(String(+(range * i / 30).toPrecision(3)), cx + Math.cos(a) * (R - 56), cy + Math.sin(a) * (R - 56) + 10); } }
@@ -38,7 +45,7 @@ export class Bench3D {
   private tags: Tag[] = []; private meters: Meter[] = []; private lamps: Lamp[] = []; private rheos: Rheo[] = []; private switches: Sw[] = [];
   private paths: { id: string; pts: THREE.Vector3[]; len: number; phase: number; battery: boolean }[] = [];
   private beads?: THREE.InstancedMesh; private sim?: SimResult; private snap?: Snapshot; private imax = 1; private last = 0;
-  private observer: ResizeObserver;
+  private observer: ResizeObserver; private table!: THREE.Mesh; private tableTheme = '';
   constructor(private element: HTMLElement) {
     const r = this.renderer; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02;
     this.canvas = r.domElement; this.canvas.className = 'bench'; element.prepend(this.canvas); this.layer.className = 'bench-labels'; element.append(this.layer);
@@ -47,7 +54,7 @@ export class Bench3D {
     const key = new THREE.DirectionalLight('#fff3e0', 2.3); key.position.set(-6, 14, 7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); const k = key.shadow.camera; k.left = k.bottom = -13; k.right = k.top = 13; k.far = 40; key.shadow.radius = 3; key.shadow.bias = -.0003;
     this.scene.add(key, new THREE.HemisphereLight('#fff', '#6b5a48', .5), this.group);
     const tex = new THREE.CanvasTexture(woodCanvas()); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3); tex.anisotropy = 8;
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), std('#fff', { map: tex, roughness: .62 })); table.rotation.x = -Math.PI / 2; table.receiveShadow = true; this.scene.add(table);
+    this.table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), std('#fff', { map: tex, roughness: .62 })); this.table.rotation.x = -Math.PI / 2; this.table.receiveShadow = true; this.scene.add(this.table);
     this.controls = new OrbitControls(this.camera, this.canvas); this.controls.enableDamping = true; this.controls.maxPolarAngle = Math.PI * .47; this.controls.minDistance = 5; this.controls.maxDistance = 45;
     this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(element); this.resize();
   }
@@ -55,6 +62,10 @@ export class Bench3D {
   private add(geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
   private tag(id: string, kind: string, anchor: THREE.Vector3) { const node = document.createElement('div'); node.className = 'bench-tag'; this.layer.append(node); this.tags.push({ node, anchor, id, kind }); }
   prepare(sim: SimResult, w0: number, w1: number) {
+    if (this.tableTheme !== theme.id) {   // 主题换了：背景和桌面跟着换
+      this.tableTheme = theme.id; (this.scene.background as THREE.Color).set(theme.id === 'paper' ? '#2a2420' : theme.three.bg);
+      const m = this.table.material as THREE.MeshStandardMaterial, tex = new THREE.CanvasTexture(woodCanvas()); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3); tex.anisotropy = 8; m.map?.dispose(); m.map = tex; m.needsUpdate = true;
+    }
     this.sim = sim; this.group.clear(); this.layer.replaceChildren(); this.tags = []; this.meters = []; this.lamps = []; this.rheos = []; this.switches = []; this.paths = [];
     const c = sim.circuit!, ps = Object.values(c.nodes), x0 = Math.min(...ps.map((p) => p[0])), x1 = Math.max(...ps.map((p) => p[0])), y0 = Math.min(...ps.map((p) => p[1])), y1 = Math.max(...ps.map((p) => p[1]));
     const s = 11 / Math.max(x1 - x0, (y1 - y0) * 1.25, 1e-9), P = (n: string) => { const p = c.nodes[n]; return new THREE.Vector3((p[0] - (x0 + x1) / 2) * s, 0, -(p[1] - (y0 + y1) / 2) * s); };
@@ -138,7 +149,7 @@ export class Bench3D {
     for (const t of this.tags) {
       const q = t.anchor.clone().project(this.camera), x = (q.x + 1) / 2 * W, y = (1 - q.y) / 2 * H, U = Math.abs(f.U[t.id] ?? 0), I = Math.abs(f.I[t.id] ?? 0);
       const read = t.kind === 'voltmeter' ? `${U.toFixed(2)} V` : t.kind === 'ammeter' ? `${I.toFixed(2)} A` : t.kind === 'switch' ? (U < 1e-3 ? '闭合' : '断开') : t.kind === 'capacitor' ? `${U.toFixed(2)} V` : `${U.toFixed(2)} V · ${I.toFixed(2)} A`;
-      const html = `<b>${t.id.replace(/^([A-Za-z])_?(\d+)$/, '<em>$1</em><sub>$2</sub>')}</b><i>${read}${read && this.element.hasAttribute('data-letters') ? '（示例）' : ''}</i>`; if (t.node.dataset.h !== html) { t.node.dataset.h = html; t.node.innerHTML = html; }
+      const html = `<b>${idHtml(t.id)}</b><i>${read}${read && this.element.hasAttribute('data-letters') ? '（示例）' : ''}</i>`; if (t.node.dataset.h !== html) { t.node.dataset.h = html; t.node.innerHTML = html; }
       t.node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
     }
   }

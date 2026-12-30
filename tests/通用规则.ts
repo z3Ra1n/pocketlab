@@ -5,6 +5,8 @@ import { simulate, type SceneSpec } from '../engine/sim.ts';
 import { sameAnswer } from '../engine/num.ts';
 import { validate } from '../engine/validate.ts';
 import { ode } from '../engine/labs/ode.ts';
+import { diagnose } from '../engine/check.ts';
+import { readFileSync } from 'node:fs';
 
 let passed = 0, failed = 0;
 function test(name: string, fn: () => void) {
@@ -97,6 +99,16 @@ test('校验器：asks 不是数组、重复 id 给出可读错误而不是崩�
   const bad = problem(flat(), {} as unknown as Ask[]); assert.ok(validate(bad).length > 0);
   const dup = problem(flat({ bodies: [{ id: 'A', kind: 'block', m: 1, on: '地面', x: 0 }, { id: 'A', kind: 'block', m: 1, on: '地面', x: 1 }] } as Partial<SceneSpec>), [{ id: '1', text: 'x', expr: 'x(A)' }]);
   assert.ok(validate(dup).some((e) => /重复|重名/.test(e)), JSON.stringify(validate(dup)));
+});
+
+test('答案为 0：按这个量全程的幅度给千分之一容差；差得多仍判错；提示不再误报“差了 1000 倍”', () => {
+  // AI 真实回复（湖北 2026-14）：粒子几乎贴着边界第二次射出磁场，横坐标读出 -0.0013 m，场的尺度约 2 m
+  const P = JSON.parse(readFileSync(new URL('./fixtures/零答案-边界坐标.json', import.meta.url), 'utf8')) as Problem;
+  const at = (off: string) => { const Q = structuredClone(P); Q.asks.find((x) => x.id === '3a')!.expr = `val(x_粒子)+${off}`; return solveProblem(Q).asks.find((x) => x.id === '3a')!; };
+  const a = at('0.0013'); assert.ok(Math.abs(a.value) > 1e-3 && a.answerMatch === true, `3a = ${a.value}`);
+  assert.equal(at('0.05').answerMatch, false);
+  assert.ok(Math.abs(at('0').value) < 1e-6);   // 跨过边界时按“此刻在哪个场里”继续算，不再多转一小步
+  assert.ok(!/倍/.test(diagnose(0, 0.001)), diagnose(0, 0.001));
 });
 
 console.log(`\n通用规则测试：${passed}/${passed + failed} 通过`);

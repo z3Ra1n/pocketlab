@@ -1,0 +1,150 @@
+{
+ "name": "2021 全国甲理综 物理",
+ "title": "2021 年高考理综（全国甲卷）物理部分",
+ "about": "题号是物理部分的顺序号：第 1 题是理综卷的第 14 题，依此类推。",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光滑斜面下滑时间随倾角的变化",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "旋转纽扣的向心加速度",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "折角直导线的磁场叠加",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "原子核衰变放出的电子数",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "天问一号火星停泊轨道",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "多选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "等势面与电场强度",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "多选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面上的往返运动（多选）",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 9,
+   "type": "实验",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测动摩擦因数",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "实验",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "描绘小灯泡伏安特性曲线",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "计算",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面上的 50 个减速带",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "计算",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带电粒子在电场与磁场中的运动",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "V-t 图上的两条等压线",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带差压隔板的气缸",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "单色光通过玻璃板",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "沿 x 轴传播的简谐横波",
+   "sec": "振动与波",
+   "state": "engine"
+  }
+ ]
+}

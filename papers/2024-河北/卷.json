@@ -1,0 +1,133 @@
+{
+ "name": "2024 河北",
+ "title": "2024 年高考物理（河北卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应中的未知粒子",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "古塔尖端附近的等势线与场强",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "篮球反弹的 v-t 图像",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "两种交变电压的有效值与热量之比",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面与挡板间球体的受力平衡",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "紫外光笔的简谐投影",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "正三角形两顶点电荷与带电细杆的场强叠加",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "漏气活塞与弹簧重新平衡",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "同心正方形磁场中的粒子偏转",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "双缝干涉判色 + 平抛轨迹求初速度",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "简易光强报警器（多用电表、光敏电阻伏安特性、电路调试）",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "竖直电场中带电小球的圆周运动",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "方框内转动棒与斜导轨",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三木板与智能机器人",
+   "sec": "力学",
+   "state": "engine"
+  }
+ ]
+}

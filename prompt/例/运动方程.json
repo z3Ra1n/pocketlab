@@ -1,0 +1,247 @@
+{
+ "题目": "长为 L 的绝缘细线一端固定在 O 点，另一端系一质量为 m、电荷量为 q 的带正电小球，整个空间有水平向右的匀强电场，电场强度 E=3mg/(4q)。把小球拉到 O 点正下方由静止释放，不计空气阻力。求：(1) 小球运动过程中的最大速度；(2) 小球速度最大时细线的拉力。",
+ "回答": {
+  "stem": "长为 $L$ 的绝缘细线一端固定在 $O$ 点，另一端系一质量为 $m$、电荷量为 $q$ 的带正电小球，整个空间有水平向右的匀强电场，电场强度 $E=\\frac{3mg}{4q}$。把小球拉到 $O$ 点正下方由静止释放，不计空气阻力。",
+  "idea": "把重力和电场力合成一个“等效重力”，小球像单摆一样绕等效最低点摆动。",
+  "constants": {
+   "g": 10
+  },
+  "params": {
+   "L": [
+    2,
+    "m",
+    "细线长 L，数值任取"
+   ],
+   "m": [
+    0.2,
+    "kg",
+    "质量 m，数值任取"
+   ],
+   "q": [
+    0.03,
+    "C",
+    "电荷量 q，数值任取"
+   ],
+   "E": [
+    "3*m*g/(4*q)",
+    "V/m",
+    "E=3mg/(4q)"
+   ]
+  },
+  "samples": [
+   {
+    "L": 3,
+    "m": 0.5,
+    "q": 0.04
+   }
+  ],
+  "scene": {
+   "surfaces": [],
+   "bodies": [],
+   "ode": {
+    "state": {
+     "th": 0,
+     "w": 0
+    },
+    "rates": {
+     "th": "w",
+     "w": "(q*E*cos(th)-m*g*sin(th))/(m*L)"
+    },
+    "vals": {
+     "v": "L*abs(w)",
+     "T": "m*L*w^2+m*g*cos(th)+q*E*sin(th)",
+     "X": "L*sin(th)",
+     "Y": "-L*cos(th)"
+    },
+    "events": [
+     {
+      "name": "等效最低点",
+      "when": "th-atan(q*E/(m*g))",
+      "dir": 1,
+      "once": true
+     },
+     {
+      "name": "摆到最高处",
+      "when": "w",
+      "dir": -1,
+      "stop": true
+     }
+    ],
+    "duration": "10*sqrt(L/g)",
+    "view": [
+     "-0.6*L",
+     "-1.3*L",
+     "1.4*L",
+     "0.3*L"
+    ],
+    "draw": [
+     {
+      "rect": [
+       "-0.6*L",
+       "-1.3*L",
+       "1.4*L",
+       "0.3*L"
+      ],
+      "E": [
+       "E",
+       0
+      ]
+     },
+     {
+      "line": [
+       [
+        0,
+        0
+       ],
+       [
+        "X",
+        "Y"
+       ]
+      ],
+      "kind": "rope"
+     },
+     {
+      "trail": [
+       "X",
+       "Y"
+      ]
+     },
+     {
+      "point": [
+       "X",
+       "Y"
+      ],
+      "label": "小球"
+     },
+     {
+      "arrow": [
+       [
+        "X",
+        "Y"
+       ],
+       [
+        0,
+        "-0.4*L"
+       ]
+      ],
+      "kind": "F",
+      "label": "mg"
+     },
+     {
+      "arrow": [
+       [
+        "X",
+        "Y"
+       ],
+       [
+        "0.3*L",
+        0
+       ]
+      ],
+      "kind": "F",
+      "label": "qE"
+     },
+     {
+      "text": [
+       0,
+       "0.12*L"
+      ],
+      "s": "O"
+     }
+    ],
+    "plot": {
+     "x": "t",
+     "y": "v"
+    }
+   }
+  },
+  "asks": [
+   {
+    "id": "1",
+    "text": "小球运动过程中的最大速度",
+    "think": [
+     "速度最大的位置是重力和电场力合力沿细线的位置。"
+    ],
+    "at": {
+     "event": "mark",
+     "name": "等效最低点"
+    },
+    "expr": "val(v)",
+    "answer": "sqrt(g*L/2)",
+    "unit": "m/s",
+    "focus": {
+     "body": "小球",
+     "label": "v"
+    }
+   },
+   {
+    "id": "2",
+    "text": "小球速度最大时细线的拉力",
+    "think": [
+     "在等效最低点用向心力公式。"
+    ],
+    "at": {
+     "event": "mark",
+     "name": "等效最低点"
+    },
+    "expr": "val(T)",
+    "answer": "1.75*m*g",
+    "unit": "N"
+   }
+  ],
+  "solution": {
+   "1": [
+    {
+     "say": "合力沿细线时速度最大，先求这时细线的偏角。",
+     "tex": "\\tan\\theta=\\frac{qE}{mg}=\\frac34\\Rightarrow\\theta=37°",
+     "at": {
+      "event": "mark",
+      "name": "等效最低点"
+     },
+     "check": {
+      "at": {
+       "event": "mark",
+       "name": "等效最低点"
+      },
+      "expr": "val(X)/(-val(Y))",
+      "value": 0.75
+     }
+    },
+    {
+     "say": "从释放到这一位置用动能定理。",
+     "tex": "qEL\\sin\\theta-mgL(1-\\cos\\theta)=\\frac12mv^2\\Rightarrow v=\\sqrt{\\frac{gL}{2}}",
+     "at": {
+      "event": "mark",
+      "name": "等效最低点"
+     },
+     "check": {
+      "at": {
+       "event": "mark",
+       "name": "等效最低点"
+      },
+      "expr": "val(v)",
+      "value": "sqrt(g*L/2)"
+     }
+    }
+   ],
+   "2": [
+    {
+     "say": "细线的拉力和重力、电场力的合力一起提供向心力。",
+     "tex": "T-\\frac{mg}{\\cos\\theta}=\\frac{mv^2}{L}\\Rightarrow T=\\frac74mg",
+     "at": {
+      "event": "mark",
+      "name": "等效最低点"
+     },
+     "check": {
+      "at": {
+       "event": "mark",
+       "name": "等效最低点"
+      },
+      "expr": "val(T)",
+      "value": "1.75*m*g"
+     }
+    }
+   ]
+  }
+ }
+}

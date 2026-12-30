@@ -1,0 +1,133 @@
+{
+ "name": "2018 全国1理综",
+ "title": "2018 年高考理综（全国1卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "高铁启动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "单选",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹簧上的物块",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "单选",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三个固定电荷",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "转动导体棒与变化磁场",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 18,
+   "type": "单选",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆弧轨道与机械能",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 19,
+   "type": "多选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "线圈与小磁针",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 20,
+   "type": "多选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "双中子星合并的引力波",
+   "sec": "万有引力与航天",
+   "state": "partial"
+  },
+  {
+   "no": 21,
+   "type": "多选",
+   "folder": "21",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带电粒子、电场",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测弹簧的劲度系数",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "实验",
+   "folder": "23",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "热敏电阻的温度特性",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "烟花弹爆炸",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 25,
+   "type": "计算",
+   "folder": "25",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "氢核与氘核在电磁场中的运动",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 33,
+   "type": "选考",
+   "folder": "33",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体与注液活塞",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 34,
+   "type": "选考",
+   "folder": "34",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三棱镜与简谐横波",
+   "sec": "光学",
+   "state": "partial"
+  }
+ ]
+}

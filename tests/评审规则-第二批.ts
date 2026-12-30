@@ -189,4 +189,8 @@ test('单帧静态模拟也有可观看的一段，不改原快照', () => {
   const sim = analytic([0], () => [0, 0]), before = structuredClone(sim), window = overviewWindow({ sim, asks: [{ span: [0, 0] }] });
   assert.deepEqual(window, [0, 1]); const phases = phasesOf(sim, ...window); assert.equal(phases.length, 1); assert.ok(phases[0].t1 > phases[0].t0); assert.deepEqual(sim, before);
 });
+test('2nm₀g 是 2·n·m₀·g，不排成纳米；真正的 500 nm 照常排成单位', () => {
+  const said = (x: string) => pieces(x).map((p) => 'tex' in p ? p.tex : p.text).join('');
+  assert.doesNotMatch(said('钩码重力之差 2nm₀g'), /mathrm\{nm/); assert.match(said('波长为 500 nm 的光'), /mathrm\{nm\}/);
+});
 console.log(`第二批评审规则：${passed}/${passed} 通过`);

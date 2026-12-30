@@ -1,0 +1,169 @@
+{
+ "name": "2021 山东",
+ "title": "2021 年高考物理（山东卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "铅 210 的 β 衰变",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "小瓶上浮时瓶内气体的变化",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "水平桌面上细杆连接木块的摩擦力",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "血压计充气，玻意耳定律求臂带体积",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "祝融与玉兔悬停时平台作用力之比",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "正方形顶点电荷的平衡与中心电荷的运动方向",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "薄膜干涉的厚度变化图像",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "迷你系绳卫星",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "线路电阻与负载功率",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "由两个时刻的波形判断 O 点的振动图像",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "多选",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "热气球平抛投物资",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "多选",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "导体棒、磁场",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "实验",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "乒乓球与球台碰撞过程的能量损失",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "实验",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "半偏法测热敏电阻阻值",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "四棱镜脉冲激光展宽器",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "海鸥高空丢鸟蛤，平抛砸岩石",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "计算",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "离子在组合场中的运动",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "计算",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三物块、弹簧、墙壁与摩擦，逐问核验",
+   "sec": "力学",
+   "state": "partial"
+  }
+ ]
+}

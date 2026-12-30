@@ -1,0 +1,142 @@
+{
+ "name": "2023 河北",
+ "title": "2023 年高考物理（河北卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "巴耳末系最长波长",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "薄膜干涉",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "日月引潮力",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "杆和小球的平衡",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "除颤仪中的升压变压器",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "跳高运动员起跳",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带电小球与电势能",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "金属杆围成的变面积回路",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜杆上的双弹簧小球",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "零电势球面与点电荷",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "单摆测量重力加速度",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "测量电阻丝的电阻率",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "用气体等压膨胀测量葫芦容积",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三角形区域中的带电粒子",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "木板、圆弧与炸裂",
+   "sec": "力学",
+   "state": "partial"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{"spec":"v1","title":"示例：圆弧滑下、碰撞粘合、粗糙面滑行（讲解带依据）","constants":{"g":10},
+"params":{"m":[1,"kg","小球 A 质量 m = 1 kg"],"M":[2,"kg","物块 B 质量 M = 2 kg"],"h":[1.8,"m","圆弧半径 h = 1.8 m"],"mu":[0.25,"","粗糙段 μ = 0.25"]},
+"scene":{"surfaces":[{"id":"圆弧","kind":"arc","center":[0,"h"],"radius":"h","start":180,"end":270,"turn":"ccw","side":"inside","next":"光滑段"},{"id":"光滑段","from":[0,0],"to":[3,0],"next":"粗糙段"},{"id":"粗糙段","from":[3,0],"to":[20,0],"mu":"mu"}],
+"bodies":[{"id":"A","m":"m","on":"圆弧","at":0,"v":0},{"id":"B","m":"M","on":"光滑段","at":1.2,"v":0}],
+"collisions":[{"bodies":["A","B"],"e":0}],"tMax":6},
+"stem":"如图，光滑四分之一圆弧轨道半径 h = 1.8 m，底端与水平面相切，水平面左段光滑、右段粗糙（μ = 0.25）。质量 m = 1 kg 的小球 A 从圆弧顶端由静止滑下，与静止在光滑段上、质量 M = 2 kg 的物块 B 碰撞后粘在一起，进入粗糙段滑行，g = 10 m/s²。求：",
+"idea":"三段过程三条规律：圆弧上只有重力做功，机械能守恒；碰撞时间极短，系统动量守恒；粗糙段上摩擦力做功，用动能定理。",
+"asks":[
+ {"id":"1","text":"A 滑到圆弧底端时的速度大小","at":{"event":"leave","body":"A","from":"圆弧"},"expr":"v(A)","answer":6,"unit":"m/s"},
+ {"id":"2","text":"碰后 A、B 共同速度大小","at":{"event":"collided","bodies":["A","B"],"phase":"after"},"expr":"v(B)","answer":2,"unit":"m/s"},
+ {"id":"3","text":"A、B 在粗糙段上滑行的距离","at":{"event":"end"},"expr":"path(B,粗糙段)","answer":0.8,"unit":"m"}],
+"solution":{
+ "1":[{"say":"圆弧光滑，支持力不做功，A 下滑时只有重力做功，机械能守恒。","tex":"mgh=\\tfrac12mv_0^2\\ \\Rightarrow\\ v_0=\\sqrt{2gh}=6\\ \\mathrm{m/s}","at":{"event":"leave","body":"A","from":"圆弧"},
+   "basis":{"law":"mech_energy","obj":["A"],"from":{"event":"start"},"to":{"event":"leave","body":"A","from":"圆弧"}},"check":{"at":{"event":"leave","body":"A","from":"圆弧"},"expr":"v(A)","value":6}}],
+ "2":[{"say":"碰撞时间极短，A、B 组成的系统水平方向动量守恒；碰后粘在一起，速度相同。","tex":"mv_0=(m+M)v\\ \\Rightarrow\\ v=2\\ \\mathrm{m/s}","at":{"event":"collided","bodies":["A","B"],"phase":"after"},
+   "basis":{"law":"momentum","obj":["A","B"],"dir":"x","from":{"event":"collided","bodies":["A","B"],"phase":"before"},"to":{"event":"collided","bodies":["A","B"],"phase":"after"}},"check":{"at":{"event":"collided","bodies":["A","B"],"phase":"after"},"expr":"v(B)","value":2}}],
+ "3":[{"say":"进入粗糙段后只有滑动摩擦力做功，对 A、B 整体用动能定理。","tex":"-\\mu(m+M)g\\,x=0-\\tfrac12(m+M)v^2\\ \\Rightarrow\\ x=\\dfrac{v^2}{2\\mu g}=0.8\\ \\mathrm{m}","at":{"event":"end"},
+   "basis":{"law":"work_energy","obj":["A","B"],"from":{"event":"enter","body":"B","to":"粗糙段"},"to":{"event":"end"}}}]}
+}

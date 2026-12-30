@@ -1,6 +1,7 @@
 import { extractJson } from '../engine/parse.ts';
 import { validate, formatRepair } from '../engine/validate.ts';
 import type { Problem } from '../engine/solve.ts';
+import { salvage } from '../engine/salvage.ts';
 
 export const unreadable = '这段回复里没有找到题目的小问。请确认复制的是 AI 的整段回复。';
 /** 讲解独立于模型检查；模型的字段、表达式和数值错误都不能挡住文字。 */
@@ -35,5 +36,7 @@ export function readLessonReply(text: string): { problem: Problem; original?: Pr
   let errors: string[];
   try { errors = validate(p); } catch (e) { errors = [`场景结构无法读取：${(e as Error).message}`]; }
   if (!errors.length) return { problem: p.unsupported ? { ...lessonFallback(p), unsupported: p.unsupported } : p };
+  // 只有个别小问、个别字段读不懂：先跳过它们，场景照常演示
+  const usable = salvage(p); if (usable) return { problem: usable, original: p };
   return { problem: lessonFallback(p), original: p, repair: formatRepair(errors), issueCount: errors.length };
 }

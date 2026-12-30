@@ -1,0 +1,149 @@
+{
+ "name": "2024 江苏",
+ "title": "2024 年高考物理（江苏卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "由F-q图像比较电场强度",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "偏振与液晶屏",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应中的粒子",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "喷泉的抛体运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 5,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "不同浓度溶液中的光折射",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "水面扰动的传播",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "旋转工作台上的陶屑",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "单选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "滑板与弹簧",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "单选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "两个线圈中的感应电流",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "多选",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "缓慢收绳的圆锥摆",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "霍尔元件电阻率测量",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "实验",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "月球上密闭容器中的气体",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "嫦娥六号组合体分离",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电动机牵引物块沿粗糙斜面上升",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电子在磁场、电场和插入体中的循环运动",
+   "sec": "电场与磁场",
+   "state": "partial"
+  }
+ ]
+}

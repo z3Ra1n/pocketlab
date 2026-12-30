@@ -1,0 +1,167 @@
+{
+ "name": "2023 山东",
+ "title": "2023 年高考物理（山东卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "原子钟四能级跃迁",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "暖盘车储盘装置的弹簧劲度系数",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "牛顿猜想与月球公转周期",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "高转筒车引水的功率",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "质检查出问题，还在修"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "匀减速公交车过 R、S、T",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "节能储能输电网络",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "动力小车拉物体，绳脱落时的额定功率",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体等容与等压过程",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "水平简谐振动的振幅与周期",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "多选",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "正六棱柱上的等量异号点电荷",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "多选",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "双磁场中匀速运动的导体棒与导轨框",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "实验",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "探究等温条件下气体压强与体积的关系",
+   "sec": "实验",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "实验",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电容器的充电与放电",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电磁炮灭火弹斜抛击楼与电容储能电压",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "反射式光纤位移传感器",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "计算",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "方形电场与外围磁场，粒子多次穿越",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "计算",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "木板滑块、挡板反弹与弹性碰撞连锁",
+   "sec": "力学",
+   "state": "engine"
+  }
+ ]
+}

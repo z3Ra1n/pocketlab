@@ -23,7 +23,10 @@ const deg = Math.PI / 180;
 type Unk = { kind: 'x' | 'y' | 'T' | 'F' | 'N' | 'f' | 'mag'; id: string };
 type State = { pos: Record<string, Vec>; T: Record<string, number>; F: Record<string, number>; N: Record<string, number>; f: Record<string, number>; mag: Record<string, number>; slack: Set<string>; off: Set<string>; slip: string | null };
 
-export function statics(sp: StaticsSpec, vars: Record<string, number>): LabOut {
+export function statics(spec: StaticsSpec, vars: Record<string, number>): LabOut {
+  // μ 写 0 就是光滑，没有摩擦力这个未知量；物体位置要解、接触面只给了倾角时，这个面（杆）就过物体的估计位置
+  const smooth = (mu: Num | undefined) => { try { return mu === undefined || [0, 1 / 3, 1].every((k) => num(mu, vars, 0, k * num(spec.duration, vars, 1)) === 0); } catch { return false; } };
+  const sp = { ...spec, surfaces: spec.surfaces?.map((s) => { const p = spec.points.find((q) => q.id === s.on); return { ...s, mu: smooth(s.mu) ? undefined : s.mu, through: s.through ?? (p && !p.at && p.guess ? p.guess : undefined) }; }) };
   const g = num(sp.g, vars, vars.g ?? 10), T = num(sp.duration, vars, 1);
   const ropes = sp.ropes ?? [], rods = sp.rods ?? [], springs = sp.springs ?? [], surfs = sp.surfaces ?? [], forces = sp.forces ?? [];
   const P = new Map(sp.points.map((p) => [p.id, p]));
@@ -135,7 +138,7 @@ export function statics(sp: StaticsSpec, vars: Record<string, number>): LabOut {
     const v: Record<string, number> = {};
     for (const [id, x] of Object.entries(s.T)) v[`T_${id}`] = x; for (const r of ropes) if (s.slack.has(r.id)) v[`T_${r.id}`] = 0;
     for (const [id, x] of Object.entries(s.F)) v[`F_${id}`] = x;
-    for (const sf of surfs) { v[`N_${sf.id}`] = s.off.has(sf.id) ? 0 : s.N[sf.id]; if (sf.mu !== undefined) v[`f_${sf.id}`] = s.off.has(sf.id) ? 0 : s.f[sf.id]; }
+    for (const sf of surfs) { v[`N_${sf.id}`] = s.off.has(sf.id) ? 0 : s.N[sf.id]; v[`f_${sf.id}`] = sf.mu === undefined || s.off.has(sf.id) ? 0 : s.f[sf.id]; }
     for (const f of forces) v[`F_${f.id}`] = f.unknown ? s.mag[f.id] : f.F ? Math.hypot(at(f.F[0], t), at(f.F[1], t)) : at(f.mag, t);
     for (const [id, p] of Object.entries(s.pos)) { v[`x_${id}`] = p[0]; v[`y_${id}`] = p[1]; }
     for (const r of ropes) { const a = s.pos[r.a], nx = r.via?.length ? (typeof r.via[0] === 'string' ? s.pos[r.via[0]] : null) : s.pos[r.b]; if (nx) v[`ang_${r.id}`] = Math.atan2(nx[1] - a[1], nx[0] - a[0]) / deg; }
@@ -158,7 +161,7 @@ export function statics(sp: StaticsSpec, vars: Record<string, number>): LabOut {
   const pts = hist.flatMap((h) => Object.values(h.s.pos)), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   for (const r of ropes) for (const v of r.via ?? []) if (typeof v !== 'string') { xs.push(at(v[0], 0)); ys.push(at(v[1], 0)); }
   const X0 = Math.min(...xs), X1 = Math.max(...xs), Y0 = Math.min(...ys), Y1 = Math.max(...ys), size = Math.max(X1 - X0, Y1 - Y0, 1);
-  let Fmax = 1e-12; for (const h of hist) { const s = h.s; for (const p of free) Fmax = Math.max(Fmax, at(p.m, h.t) * g); for (const x of [...Object.values(s.T), ...Object.values(s.F), ...Object.values(s.N), ...Object.values(s.f), ...Object.values(s.mag)]) Fmax = Math.max(Fmax, Math.abs(x)); }
+  let Fmax = 1e-12; for (const h of hist) { const s = h.s; for (const p of free) Fmax = Math.max(Fmax, at(p.m, h.t) * g); for (const x of [...Object.values(s.T), ...Object.values(s.F), ...Object.values(s.N), ...Object.values(s.f), ...Object.values(s.mag)]) Fmax = Math.max(Fmax, Math.abs(x)); for (const p of free) for (const v of forceVecs(s, h.t, p.id)) Fmax = Math.max(Fmax, Math.hypot(v[0], v[1])); }   // 题目直接给的外力、弹簧弹力也算进来：只有这些力时比例尺不能退化（否则箭头长到天文数字，页面卡死）
   const Lmax = size * .32, kF = Lmax / Fmax, tri = sp.triangle ?? free.slice().sort((a, b) => forcesOn(b.id).length - forcesOn(a.id).length)[0]?.id;
   /** 某结点受的各个力（和画箭头的顺序一致），用于力三角形 */
   function forceVecs(s: State, t: number, id: string): Vec[] {

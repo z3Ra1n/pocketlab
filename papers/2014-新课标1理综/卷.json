@@ -1,0 +1,142 @@
+{
+ "name": "2014 新课标1理综",
+ "title": "2014 年高考理综（新课标1卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "法拉第“由磁产生电”实验",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "单选",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "安培力的方向与大小",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 16,
+   "type": "单选",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "铝板上下磁场之比",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "加速小车里橡皮筋悬挂的小球",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "单选",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "互感线圈中电流随时间的变化图像",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 19,
+   "type": "多选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "行星冲日",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 20,
+   "type": "单选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "水平圆盘上两木块的临界滑动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 21,
+   "type": "多选",
+   "folder": "21",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "正点电荷的等势面",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：探究加速度与力、质量的关系",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "实验",
+   "folder": "23",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "测电源电动势和内阻",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "雨天安全车速",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 25,
+   "type": "计算",
+   "folder": "25",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带电小球在重力场与匀强电场中的抛体运动",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 33,
+   "type": "选考",
+   "folder": "33",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体 p-T 循环与气缸加沙",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 34,
+   "type": "选考",
+   "folder": "34",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "选修3-4（机械波与几何光学）",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 35,
+   "type": "选考",
+   "folder": "35",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "选修 3-5（天然放射性 + 弹性碰撞）",
+   "sec": "原子物理",
+   "state": "partial"
+  }
+ ]
+}

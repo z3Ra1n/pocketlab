@@ -1,0 +1,169 @@
+{
+ "name": "2021 广东",
+ "title": "2021 年高考物理（广东卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "物理学史、核反应",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "卫星、动量",
+   "sec": "万有引力与航天",
+   "state": "partial"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "力的合成与分解",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆周运动、直线运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "通电导线",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电场、电路",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "变压器、功和能",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "运动图像",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "平抛、直线运动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "导体棒、磁场",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测量一缓冲装置中弹簧的劲度系数",
+   "sec": "实验",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：研究热敏电阻阻值随温度的变化规律",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "碰撞、直线运动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "花瓣形电子加速器，Ⅰ区磁场与出射条件",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "选考",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "气体、受力平衡",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "气体",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "选考",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "简谐运动、弹簧",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "计算",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "全反射",
+   "sec": "光学",
+   "state": "engine"
+  }
+ ]
+}

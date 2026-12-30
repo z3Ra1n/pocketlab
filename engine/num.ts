@@ -37,7 +37,7 @@ export function nice(x: number): string {
 export const same = (a: number, b: number, rel = 1e-3) => Math.abs(a - b) <= Math.max(1e-6, rel * Math.max(Math.abs(a), Math.abs(b)));
 /**
  * 核对答案：所给答案和引擎结果相对误差 1e-3 以内算一致。
- * 只有所给答案恰好是 0 时才用绝对容差 1e-6（零值没有相对尺度，引擎会有极小的数值噪声）；
+ * 只有所给答案恰好是 0 时才用绝对容差 1e-9（零值没有相对尺度，引擎会有极小的数值噪声）；更大一些的由 solve.ts 的 zeroMatches 按这个量的变化幅度判断；
  * 所给答案是很小的非零数（微观能量、电荷、微秒时间）时只按相对误差比，不会因为“都很小”就判一致。
  */
-export const sameAnswer = (claimed: number, engine: number, rel = 1e-3) => claimed === 0 ? Math.abs(engine) <= 1e-6 : Math.abs(claimed - engine) <= rel * Math.max(Math.abs(claimed), Math.abs(engine));
+export const sameAnswer = (claimed: number, engine: number, rel = 1e-3) => claimed === 0 ? Math.abs(engine) <= 1e-9 : Math.abs(claimed - engine) <= rel * Math.max(Math.abs(claimed), Math.abs(engine));

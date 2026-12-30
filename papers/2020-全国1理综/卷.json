@@ -1,0 +1,130 @@
+{
+ "name": "2020 全国1理综 物理",
+ "title": "2020 年高考理综（全国1卷）物理部分",
+ "about": "题号是物理部分的顺序号：第 1 题是理综卷的第 14 题，依此类推。",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "汽车安全气囊",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "火星和地球表面的引力",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "荡秋千",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电容器与电阻的电压",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "半圆边界磁场中的最长运动时间",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 6,
+   "type": "多选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应中的α粒子",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "多选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面下滑的能量图像",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 9,
+   "type": "实验",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "伏安法测电阻",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "实验",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "验证动量定理",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "计算",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "运-20起飞",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "计算",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆形匀强电场中的粒子",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 14,
+   "type": "选考",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "多普勒效应",
+   "sec": "振动与波",
+   "state": "partial"
+  }
+ ]
+}

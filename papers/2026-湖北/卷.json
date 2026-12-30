@@ -1,0 +1,142 @@
+{
+ "name": "2026 湖北",
+ "title": "2026 年高考物理（湖北卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应中的质量数与电荷数守恒",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光电效应、电路",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "一定质量理想气体的状态变化",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带正电粒子的 v-t 图",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆环上弹簧小球的平衡",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "卫星椭圆轨道的运动周期",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "导轨导体棒在磁场突变后的停止位置",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想变压器与两个副线圈",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "竖直圆环内两小球的运动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "投掷物资落到圆弧的最小速率",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "实验",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "测量铅笔芯电阻率",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "验证牛顿第二定律",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "计算",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "简谐横波的传播方向与质点的振动",
+   "sec": "振动与波",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电场、半圆无场区与磁场中的带电粒子",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "双斜面—水平轨道上两物块的多次弹性碰撞",
+   "sec": "力学",
+   "state": "partial"
+  }
+ ]
+}

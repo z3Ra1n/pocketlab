@@ -1,0 +1,77 @@
+# 每次推送：在 Linux 上打包并跑全部测试，在 Windows 上真的启动一次；都过了，主分支才更新在线版（GitHub Pages）。
+# 复制（fork）出去的仓库想要自己的在线版：Settings → Pages 选 GitHub Actions，再把下面 owner 那一行的名字换成自己的。
+name: 测试和上线
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 打包和全部测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+
+  windows:
+    name: Windows 上能启动
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      # 和双击 启动-Windows.bat 走同一条路：安装、打包、启动，再看首页是不是真的出来了
+      - name: 启动
+        shell: pwsh
+        env: { NO_OPEN: '1' }
+        run: |
+          $p = Start-Process cmd -ArgumentList '/c','启动-Windows.bat' -PassThru -NoNewWindow -RedirectStandardOutput start.log
+          $ok = $false
+          foreach ($i in 1..300) { Start-Sleep 2; try { $r = Invoke-WebRequest http://localhost:5180/ -UseBasicParsing -TimeoutSec 5; if ($r.StatusCode -eq 200 -and $r.Content -match 'data-local') { $ok = $true; break } } catch {} ; if ($p.HasExited) { break } }
+          Get-Content start.log -Encoding utf8 -Tail 40
+          if (-not $ok) { throw '首页没有出来' }
+          (Invoke-WebRequest http://localhost:5180/api/settings -UseBasicParsing).StatusCode
+          taskkill /T /F /PID $p.Id
+      - run: node tests/启动.mjs
+      - run: node tests/自动生成.mjs
+
+  pages:
+    name: 更新在线版
+    needs: [test, windows]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository_owner == 'z3Ra1n'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}/
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v5

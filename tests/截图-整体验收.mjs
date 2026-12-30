@@ -10,7 +10,7 @@ import { join } from 'node:path';
 await assertCanLaunchBrowser();
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const url = `http://localhost:${arg('--port', '5191')}/?qa`, port = 9700 + Math.floor(Math.random() * 200);
-const out = arg('--out', '/private/tmp/claude-501/-Volumes-Lexar----------------/9e6d56c4-2a80-42a1-8de6-2db2f82a78e0/scratchpad/shots'); mkdirSync(out, { recursive: true });
+const out = arg('--out', join(tmpdir(), 'nanti-shots')); mkdirSync(out, { recursive: true });
 const metrics = [];
 const profile = mkdtempSync(join(tmpdir(), 'feedback-qa-'));
 const chrome = spawn(process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--use-angle=metal', '--enable-gpu', 'about:blank'], { stdio: 'ignore' });

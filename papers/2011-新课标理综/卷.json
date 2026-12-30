@@ -1,0 +1,142 @@
+{
+ "name": "2011 新课标理综",
+ "title": "2011 年高考理综（新课标卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "安培假设的环形电流方向",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "多选",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "恒力作用下质点动能的变化",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "多选",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "蹦极过程中的能量",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想变压器与电表读数",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "多选",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "安培力做功与出射速度",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 19,
+   "type": "单选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "卫星电话信号的最短传输时间",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 20,
+   "type": "单选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "负电荷在电场中的曲线运动",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 21,
+   "type": "单选",
+   "folder": "21",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "木板木块与随时间增大的拉力",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "替代法测微安表头内阻",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "实验",
+   "folder": "23",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "用光电门测滑块在斜面上的加速度",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "两车分两段加速的总路程之比",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 25,
+   "type": "计算",
+   "folder": "25",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "双区反向磁场中的两个带电粒子",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 33,
+   "type": "选考",
+   "folder": "33",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体与缓慢转动的水银玻璃管",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 34,
+   "type": "选考",
+   "folder": "34",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "机械波与半圆形玻璃砖折射",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 35,
+   "type": "选考",
+   "folder": "35",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光电效应与弹簧释放",
+   "sec": "原子物理",
+   "state": "engine"
+  }
+ ]
+}

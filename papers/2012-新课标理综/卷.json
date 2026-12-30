@@ -1,0 +1,140 @@
+{
+ "name": "2012 新课标理综",
+ "title": "2012 年高考理综（新课标卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "多选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "惯性",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "多选",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "平抛运动的飞行时间与初速度",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "单选",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "木板与竖直墙之间的小球（动态平衡）",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "自耦调压变压器",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "多选",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "倾斜电容器中的带电粒子",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 19,
+   "type": "单选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "半圆线框的转动电流与变化磁场电流",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 20,
+   "type": "单选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "载流直导线与矩形线框的 i–t 图线判断",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 21,
+   "type": "单选",
+   "folder": "21",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "地球内部重力加速度（矿井底部与地面之比）",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：用螺旋测微器测量一金属板的厚度",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "实验",
+   "folder": "23",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测量通电导线在磁场中所受的安培力",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "拖把受力平衡与临界角",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 25,
+   "type": "计算",
+   "folder": "25",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "柱形场区中粒子由 a 到 b，磁场换电场",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 33,
+   "type": "选考",
+   "folder": "33",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "热力学定律与 U 形管封闭气体",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 34,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 35,
+   "type": "选考",
+   "folder": "35",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "氘氚聚变与摆球粘连碰撞",
+   "sec": "原子物理",
+   "state": "partial"
+  }
+ ]
+}

@@ -32,21 +32,21 @@ test('A 第一组碰巧正确的错公式，第二组必须拦住（答案及过
   assert.equal(s.samples![0].label, '已核验'); assert.equal(s.samples![1].label, '有问题');
   assert.equal(s.asks[0].ok, false); assert.equal(s.asks[0].steps![0].verdict, 'bad'); assert.equal(s.label, '有问题');
 });
-test('A 缺数值、取 1、同组、第二组缺参数及非法值均明确拒绝', () => {
+test('A 缺数值、两组都取 1、同组、第二组缺参数及非法值均明确拒绝；只有一组取 1 可以', () => {
   for (const mutate of [
     (p: Problem) => { p.params!.H = ['H', 'm', '数值任取']; },
-    (p: Problem) => { p.params!.H = [1, 'm', '数值任取']; },
+    (p: Problem) => { p.params!.H = [1, 'm', '数值任取']; p.samples = [{ H: 1, m: 4 }]; },
     (p: Problem) => { p.samples = [{ H: 2, m: 3 }]; },
     (p: Problem) => { p.samples = [{ H: 4 }]; },
-    (p: Problem) => { p.samples = [{ H: 1, m: 4 }]; },
     (p: Problem) => { delete p.samples; },
   ]) { const p = structuredClone(symbolic); mutate(p); assert.ok(validate(p).length, JSON.stringify(p)); }
+  const one = structuredClone(symbolic); one.params!.H = [1, 'm', '数值任取']; assert.deepEqual(validate(one), []); assert.equal(solveProblem(one).label, '已核验');
 });
 test('A 非有限字母公式不得判对', () => {
   const p = structuredClone(symbolic); p.asks[0].answer = '1/0';
   const s = solveProblem(p); assert.equal(s.label, '有问题'); assert.match(s.asks[0].error!, /有限数值/);
   p.asks[0].answer = symbolic.asks[0].answer; p.solution!['1'][0].check!.value = '1/0';
-  const r = solveProblem(p); assert.equal(r.asks[0].steps![0].verdict, 'bad'); assert.match(r.asks[0].steps![0].error!, /有限数值/);
+  const r = solveProblem(p); assert.equal(r.asks[0].steps![0].verdict, 'skip'); assert.ok(!r.asks[0].steps![0].verified);   // 没法比的步骤只当讲解，不算对也不算错
 });
 
 const cross: SceneSpec = {

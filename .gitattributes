@@ -1,0 +1,4 @@
+# 换行统一用 LF：Windows 上克隆时不改，否则引擎指纹会变、整个题库要重新求一遍
+* text=auto eol=lf
+# 批处理要保持 Windows 的换行
+*.bat -text

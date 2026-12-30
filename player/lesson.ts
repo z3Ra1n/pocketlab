@@ -3,12 +3,13 @@ import { tidyCJK } from './typeset.ts';
 // 每一步绑定一个时刻和画面标注，学生点“下一步”，画面走到那一刻停下来讲。
 import type { AskResult, Problem, Show } from '../engine/solve.ts';
 import type { SimResult } from '../engine/sim.ts';
+import type { BasisResult } from '../engine/basis.ts';
 import { nice } from '../engine/num.ts';
 import { sampleAt } from './timeline.ts';
 import { storyLines } from '../engine/validate.ts';
 import { phasesOf, motionDuring } from './view-rules.ts';
 
-export type LessonStep = { say: string; tex?: string; t: number; show: Show; verdict?: string; bad?: string; final?: boolean; transition?: boolean };
+export type LessonStep = { say: string; tex?: string; t: number; show: Show; verdict?: string; bad?: string; final?: boolean; transition?: boolean; basis?: BasisResult };
 type Ask = Problem['asks'][number];
 
 export const mapLine = (s: string) => { const chars = [...tidyCJK(s).replace(/\s+/g, ' ').trim()]; return chars.length <= 30 ? chars.join('') : chars.slice(0, 29).join('') + '…'; };
@@ -43,6 +44,15 @@ const EVENT: Record<string, (a: string, b?: string) => string> = {
   unlock: (a) => `${a}解除固定`, force_off: () => '受力改变：原来的外力撤去', force_on: () => '受力改变：开始施加新的外力',
   apsis: (a) => `${a}到达近点或远点`, kick: (a) => `${a}受到冲量：速度突变`, slip: (a) => `${a}开始相对滑动`, separate: (a) => `${a}分离`,
 };
+/** 引擎的 stop 记的是“竖直方向（或沿支撑面）的速度减到零”。画面上要说清究竟是哪种：
+ *  rest 真的停住了；top 抛体到了最高点，水平方向还在走；pass 绕着转、在磁场里拐弯的物体只是路过，不是转折 */
+export function restKind(sim: SimResult, e: { t: number; a: string; snap: SimResult['start'] }): 'rest' | 'top' | 'pass' {
+  const at = e.snap.bodies[e.a], speed = (b?: { vx: number; vy: number }) => b ? Math.hypot(b.vx, b.vy) : 0, most = sim.samples.reduce((m, p) => Math.max(m, speed(p.bodies[e.a])), 1e-9);
+  if (!at || speed(at) <= most * 1e-3) return 'rest';
+  // 到这一刻之前水平速度没变、竖直方向在上升，才是抛体到了最高点；从轨道上水平飞出来的那一刻不算
+  const before = sampleAt(sim, Math.max(sim.start.t, e.t - Math.max(sim.end.t - sim.start.t, 1e-9) * .01)).bodies[e.a];
+  return before && before.vy > 0 && Math.abs(before.vx - at.vx) <= Math.abs(at.vx) * 1e-3 ? 'top' : 'pass';
+}
 export function buildProcessMap(P: Pick<Problem, 'story'>, sim: SimResult, w0: number, w1: number, letters = false, contentEnd = w1): { steps: LessonStep[]; intro: string[] } {
   const phases = phasesOf(sim, w0, w1, { contentEnd }), story = storyLines(P), match = story.length > 0 && story.length === phases.length;
   const steps: LessonStep[] = [];
@@ -66,12 +76,45 @@ export function buildProcessMap(P: Pick<Problem, 'story'>, sim: SimResult, w0: n
     if (!EVENT[e.type] || e.t <= w0 || e.t > (phases.at(-1)?.contentEnd ?? phases.at(-1)?.t1 ?? w1)) continue;
     // 同一时刻同一转折不重复；速度仅在转折点给，先认分数，再取三位有效数字。
     const key = `${e.t}:${e.type}:${e.a}:${e.b}`; if (seen.has(key)) continue; seen.add(key);
+    if (e.type === 'enter' && sampleAt(sim, e.t, 'before').bodies[e.a]?.on === e.b) continue;   // 闭合轨道绕回起点记的“进入”，不是转折
     const b = (e.after ?? e.snap).bodies[e.a], speed = b ? Math.hypot(b.vx, b.vy) : 0;
     const suffix = !letters && b && speed > 1e-7 && ['same_velocity', 'collided', 'hit', 'land', 'kick'].includes(e.type) ? `：速度为${formatSpeed(speed)} m/s` : '';
-    steps.push({ say: mapLine(EVENT[e.type](e.a, e.b) + suffix), t: e.t, show: {}, transition: true });
+    // 轨道的名字是建模时起的，不能原样念给学生：地面说“落到地面”，撞轨道端头说挡板（竖直线的两端是地面和天花板），离开绳说脱离绳
+    const g = sim.geo.surfaces.find((q) => q.id === e.b);
+    let line = EVENT[e.type](e.a, e.b);
+    if (g && e.type === 'hit') {
+      const vertical = g.kind === 'seg' && Math.abs(g.p1![0] - g.p0![0]) < 1e-9 * Math.hypot(g.p1![0] - g.p0![0], g.p1![1] - g.p0![1]);
+      const y = (e.before ?? e.snap).bodies[e.a]?.y ?? 0;
+      line = `${e.a}撞到${vertical ? (Math.abs(y - Math.max(g.p0![1], g.p1![1])) < Math.abs(y - Math.min(g.p0![1], g.p1![1])) ? '天花板' : '地面') : '挡板'}`;
+    } else if (g?.kind === 'ground' && e.type === 'enter') line = `${e.a}到达地面`;
+    else if (g?.tether && (e.type === 'leave' || e.type === 'enter')) line = `${e.a}${e.type === 'leave' ? '脱离' : '挂上'}${g.tether === 'rod' ? '杆' : '绳'}`;
+    else if (e.type === 'stop' && restKind(sim, e) !== 'rest') {
+      if (restKind(sim, e) === 'pass') continue;
+      line = `${e.a}到达最高点`;
+    } else if (e.type === 'stop') {   // 速度到零以后还接着动的，是折返点，不是停下
+      const later = sampleAt(sim, Math.min(e.t + (w1 - w0) * 0.02, sim.end.t)).bodies[e.a], scale = Math.max(...sim.samples.map((p) => Math.hypot(p.bodies[e.a]?.vx ?? 0, p.bodies[e.a]?.vy ?? 0)), 1e-9);
+      if (later && Math.hypot(later.vx, later.vy) > scale * 1e-3) line = `${e.a}速度减到零，开始返回`;
+    }
+    steps.push({ say: mapLine(line + suffix), t: e.t, show: {}, transition: true });
   }
   steps.sort((a, b) => a.t - b.t || Number(!!b.transition) - Number(!!a.transition));
-  return { steps, intro: story.length && !match ? story : [] };
+  return { steps: foldRepeats(steps), intro: story.length && !match ? story : [] };
+}
+/** 往复、多次碰撞这类周期过程：同样的几步连着出现 3 遍以上时，只留第一遍，后面并成一句“重复 n 次” */
+export function foldRepeats(steps: LessonStep[]): LessonStep[] {
+  const out: LessonStep[] = [], same = (i: number, j: number) => steps[i].say === steps[j].say;
+  for (let i = 0; i < steps.length;) {
+    let best = 0, period = 0;
+    for (let p = 1; p <= 12 && i + 2 * p <= steps.length; p++) {
+      let r = 1; while (i + (r + 1) * p <= steps.length && Array.from({ length: p }, (_, k) => same(i + k, i + r * p + k)).every(Boolean)) r++;
+      if (r >= 3 && r * p > best) { best = r * p; period = p; }
+    }
+    if (!best) { out.push(steps[i++]); continue; }
+    const r = best / period;
+    out.push(...steps.slice(i, i + period), { say: `以上${period > 1 ? ` ${period} 步` : '过程'}重复，共 ${r} 次`, t: steps[i + period].t, show: {}, transition: true });
+    i += best;
+  }
+  return out;
 }
 const narrate = (sim: SimResult, w0: number, w1: number, letters: boolean) => buildProcessMap({}, sim, w0, w1, letters).steps;
 
@@ -89,7 +132,7 @@ export function buildLesson(o: { P: Problem; a?: AskResult; q?: Ask; sim?: SimRe
       // 最后一个写了时刻的步骤之后：这一问有自己的时刻就继续走向它；没有（由条件反解的量）就是在那一刻往下推导，画面停着不动
       if (!Number.isFinite(t)) { const nxt = ts.slice(i + 1).find(Number.isFinite), anchored = ts.slice(0, i).some(Number.isFinite); if (nxt === undefined && anchored && !(q?.at || q?.times)) t = last; else { const to = nxt ?? end, gap = ts.slice(i).findIndex(Number.isFinite), left = gap < 0 ? total - i : gap; t = last + (to - last) / (left + 1); } }
       last = t;
-      return { say: s.say, tex: s.tex, t: Math.min(w1, Math.max(w0, s.after && Number.isFinite(ts[i]) ? t + span * 1e-4 : t - span * 1e-4)), show: s.show ?? {}, verdict: s.verdict, bad: s.verdict === 'bad' ? `这一步写的是 ${s.claimed === undefined ? '—' : nice(s.claimed)}，模拟结果是 ${s.engine === undefined ? '—' : nice(s.engine)}` : undefined };
+      return { say: s.say, tex: s.tex, t: Math.min(w1, Math.max(w0, s.after && Number.isFinite(ts[i]) ? t + span * 1e-4 : t - span * 1e-4)), show: s.show ?? {}, verdict: s.verdict, basis: s.basis, bad: s.verdict === 'bad' && s.claimed !== undefined ? `这一步写的是 ${s.claimed === undefined ? '—' : nice(s.claimed)}，模拟结果是 ${s.engine === undefined ? '—' : nice(s.engine)}` : undefined };
     });
   } else {
     steps = sim ? narrate(sim, w0, w1, letters).map((st) => ({ ...st, say: tidyCJK(st.say) })) : [];
@@ -102,6 +145,7 @@ export function buildLesson(o: { P: Problem; a?: AskResult; q?: Ask; sim?: SimRe
     const named = ids.filter((id) => s.say.includes(id)), snap = sampleAt(sim, s.t), moving = ids.filter((id) => { const b = snap.bodies[id]; return b && Math.hypot(b.vx, b.vy) > 1e-6; });
     s.show = { ...s.show, forces: (named.length ? named : moving).slice(0, 3) };
   }
+  for (const s of steps) if (s.basis && !s.show.forces && ['work_energy', 'impulse_momentum', 'balance'].includes(s.basis.law)) s.show = { ...s.show, forces: s.basis.obj.slice(0, 3) };
   if (!written.length) steps.sort((x, y) => x.t - y.t);   // 写好的步骤按作者的顺序讲
   return steps;
 }

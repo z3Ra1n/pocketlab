@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { readLessonReply, unreadable, lessonFallback } from '../player/lesson-input.ts';
 import { verifyState } from '../player/verification.ts';
-import { buildLesson } from '../player/lesson.ts';
+import { buildLesson, buildProcessMap } from '../player/lesson.ts';
+import { simulate } from '../engine/sim.ts';
 import { validate, formatRepair } from '../engine/validate.ts';
 import { solveProblem, type Problem } from '../engine/solve.ts';
 let passed = 0;
@@ -48,5 +49,12 @@ test('四态优先级与 algebra/custom 留空不授予代数核对', () => {
 test('实际代数一致时 answerMatch=true 但 ok=null，界面仍未核验', () => {
   const p = structuredClone(base); p.asks[0].expr = 'v0*1';
   const a = solveProblem(p).asks[0]; assert.equal(a.answerMatch, true); assert.equal(a.ok, null); assert.equal(a.source, 'algebra'); assert.equal(verifyState(a), 'ai');
+});
+test('步骤名：竖直速度到零不等于停下——抛体写“到达最高点”，绕着转的不写，真停住的才写停下', () => {
+  const steps = (scene: unknown, params: Record<string, number>) => { const P = { stem: '', constants: { g: 10 }, params, scene, asks: [], solution: {} } as unknown as Problem, sim = simulate(P.scene, { ...P.constants, ...params } as Record<string, number>, {}); return buildProcessMap(P, sim, 0, sim.end.t).steps.map((s) => s.say).join('；'); };
+  const ball = (vx: number, vy: number, more: object = {}) => ({ surfaces: [], bodies: [{ id: '小球', m: 1, r: 0, pos: [0, 0], vel: [vx, vy] }], until: { event: 'time', t: 2 }, ...more });
+  const thrown = steps(ball(3, 10), {}); assert.match(thrown, /小球到达最高点/); assert.doesNotMatch(thrown, /减到零|停下/);
+  assert.match(steps(ball(0, 10), {}), /小球速度减到零，开始返回/);
+  const around = steps({ ...ball(0, 1), gravity: false, plane: 'top', em: [{ kind: 'B', B: 2 }], bodies: [{ id: '粒子', m: 1, q: 1, r: 0, pos: [0, 0], vel: [0, 1] }] }, {}); assert.doesNotMatch(around, /减到零|停下|最高点/);
 });
 console.log(`第一批评审规则：${passed}/${passed} 通过`);

@@ -1,0 +1,163 @@
+{
+ "name": "2022 山东",
+ "title": "2022 年高考物理（山东卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电场、圆弧轨道",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "变压器、功和能",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "卫星、直线运动",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "全反射",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆弧轨道、直线运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "机械波、简谐运动",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光的干涉、光的衍射",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "多选",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "碰撞、直线运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "多选",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电磁感应、磁场",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "实验",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：用牛顿第二定律测量物体质量",
+   "sec": "实验",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "实验",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测量电阻阻值",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "质检查出问题，还在修"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电路、直线运动",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 17,
+   "type": "计算",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应、磁场",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 18,
+   "type": "计算",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "简谐运动、碰撞",
+   "sec": "振动与波",
+   "state": "partial"
+  }
+ ]
+}

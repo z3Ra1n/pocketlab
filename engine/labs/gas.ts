@@ -1,51 +1,74 @@
 // 气体：汽缸里若干段气体被活塞或液柱隔开。每一步由力平衡和 pV=nRT 解出活塞位置，不用 AI 写的结论。
 import { type LabOut, type Prim, num, fixed, blend, ink, soft, blue, red, amber } from './common.ts';
+import { dependencies } from '../expr.ts';
 import type { Num } from '../sim.ts';
+/** 定容热容写成 nR 的倍数（1.5、2.5）；写成常见气体的摩尔热容 12.5、20.8、24.9、29.1 J/(mol·K) 时换算过来，别的数照写的用 */
+const heatCapacity = (Cv: Num | undefined, vars: Record<string, number>) => { const k = num(Cv, vars, 1.5), of = [1.5, 2.5, 3, 3.5].find((m) => Math.abs(k / 8.314 / m - 1) < .01); return of ? k / 8.314 : k; };
 
 export type GasSpec = {
   A?: Num; patm?: Num; angle?: Num;     // 截面积；大气压；缸轴与水平的夹角（度），90 为竖直开口向上
   // 沿缸轴从底到口的顺序：气体段和活塞交替
-  chambers: { id: string; p?: Num; L: Num; T: Num; Cv?: Num }[];   // 初态：压强（缺省由平衡算）、长度、温度
-  pistons: { id: string; m?: Num; len?: Num; stops?: [Num, Num]; F?: Num; rho?: Num }[];   // 第 i 个活塞在第 i 段气体上方；F 可含 t、x（向缸口为正）
-  open?: boolean;                        // 最上面通大气；false 时最后一段气体被缸口封住，要写 total
-  total?: Num;
-  steps: { label?: string; duration?: Num; line?: { chamber: string; V: Num; T: Num }; T?: Record<string, Num>; adiabatic?: string[]; leak?: Record<string, Num>; force?: Num; tilt?: Num; patm?: Num; add?: Record<string, Num> }[];   // T 里的式子用 u（0→1）
+  chambers: { id: string; p?: Num; L?: Num; V?: Num; T: Num; Cv?: Num }[];   // 初态：压强（缺省由平衡算）、长度（或体积）、温度
+  pistons?: { id: string; m?: Num; len?: Num; stops?: [Num, Num]; F?: Num; rho?: Num }[];   // 第 i 个活塞在第 i 段气体上方；F 可含 t、x（向缸口为正）
+  open?: boolean;                        // 最上面通大气；false 时最后一段气体被缸口封住，要写 total。没有活塞时按封闭算
+  total?: Num;                           // 缺省是初态的总长
+  steps?: { label?: string; duration?: Num; line?: { chamber: string; V: Num; T?: Num; p?: Num }; T?: Record<string, Num>; adiabatic?: string[]; isothermal?: string[]; leak?: Record<string, Num>; force?: Num | Record<string, Num>; tilt?: Num; patm?: Num; add?: Record<string, Num> }[];   // T 里的式子用 u（0→1）
 };
 
 export function gas(sp: GasSpec, vars: Record<string, number>): LabOut {
-  if (sp.pistons.some((q) => (q as NetPiston).out || (q as NetPiston).to)) return gasNet(sp as unknown as NetSpec, vars);
-  const g = vars.g ?? 10, A = num(sp.A, vars, 1), n = sp.chambers.length, gamma = 5 / 3;
+  const pistons = Array.isArray(sp.pistons) ? sp.pistons : [], steps = Array.isArray(sp.steps) ? sp.steps : [];
+  if (!Array.isArray(sp.chambers) || !sp.chambers.length) throw new Error('gas 要写 chambers：每段气体的 id、初态的压强 p（可省）、长度 L 或体积 V、温度 T');
+  if (pistons.some((q) => (q as NetPiston).out || (q as NetPiston).to)) return gasNet(sp as unknown as NetSpec, vars);
+  const g = vars.g ?? 10, A = num(sp.A, vars, 1), n = sp.chambers.length;
   const R = 8.314;
   const base = { patm: num(sp.patm, vars, 1e5), tilt: num(sp.angle, vars, 90) };
-  const st = sp.chambers.map((c) => ({ id: c.id, L: num(c.L, vars), T: num(c.T, vars), p: 0, nR: 0, Cv: c.Cv === undefined ? 1.5 : num(c.Cv, vars) }));
-  const pis = sp.pistons.map((p) => ({ id: p.id, m: num(p.m, vars), len: num(p.len, vars, 0), stops: p.stops?.map((x) => num(x, vars)) as [number, number] | undefined, spec: p }));
-  const open = sp.open !== false, total = num(sp.total, vars, 0);
-  // 活塞 i 的外力（向缸口为正）：重力沿缸轴分量 + 题给力
-  const load = (i: number, patm: number, tilt: number, u: number, extra: number, xs: number[]) => -pis[i].m * g * Math.sin(tilt * Math.PI / 180) / A + (pis[i].spec.F !== undefined ? num(pis[i].spec.F, { ...vars, x: xs[i], u }, 0) / A : 0) + extra / A + (0 * patm);
-  // 初始压强：从最上面向下推
-  const startP = (patm: number, tilt: number) => { const ps = new Array(n).fill(0); const xs = sp.chambers.map(() => 0); let above = open ? patm : 0; for (let i = n - 1; i >= 0; i--) { const given = sp.chambers[i].p; if (given !== undefined) ps[i] = num(given, vars); else { const j = i; ps[i] = above - (j < pis.length ? load(j, patm, tilt, 0, 0, xs) : 0); } above = ps[i]; } return ps; };
+  const st = sp.chambers.map((c) => ({ id: c.id, L: c.L === undefined && c.V !== undefined ? num(c.V, vars) / A : num(c.L, vars), T: num(c.T, vars), p: 0, nR: 0, Cv: heatCapacity(c.Cv, vars) }));
+  // 绝热指数和内能用同一个 Cv（以 nR 为单位）：单原子 1.5 → 5/3，双原子 2.5 → 7/5
+  const gammaOf = (i: number) => 1 + 1 / st[i].Cv;
+  const pis = pistons.map((p) => ({ id: p.id, m: num(p.m, vars), len: num(p.len, vars, 0), stops: p.stops?.map((x) => num(x, vars)) as [number, number] | undefined, spec: p }));
+  // 没有活塞：一团气体按状态图走（line），或在封闭容器里等容变化
+  const open = sp.open ?? pis.length > 0, total = num(sp.total, vars, st.reduce((q, c) => q + c.L, 0) + pis.reduce((q, p) => q + p.len, 0));
+  // 活塞 i 的外力（向缸口为正）：重力沿缸轴分量 + 题给力。力的式子里 x 是这个活塞的位置，x_活塞名 是任一活塞的位置（弹簧的力就这样写）
+  const places = (i: number, u: number, xs: number[]) => ({ ...vars, ...Object.fromEntries(pis.map((q, j) => [`x_${q.id}`, xs[j]])), x: xs[i], u });
+  const load = (i: number, tilt: number, u: number, extra: number, xs: number[]) => -pis[i].m * g * Math.sin(tilt * Math.PI / 180) / A + (pis[i].spec.F !== undefined ? num(pis[i].spec.F, places(i, u, xs), 0) / A : 0) + extra / A;
+  // 这一步加的力：写一个数加在最外面的活塞上，写成 {"活塞名":力} 各加各的
+  const pushed = (force: Num | Record<string, Num> | undefined, i: number, u: number, xs: number[]) => {
+    if (force === undefined || force === null) return 0;
+    if (typeof force !== 'object') return i === pis.length - 1 ? num(force, places(i, u, xs)) : 0;
+    const wrong = Object.keys(force).find((k) => !pis.some((q) => q.id === k)); if (wrong) throw new Error(`gas 的 force 里 "${wrong}" 不是已有的活塞：${pis.map((q) => q.id).join('、') || '没有写活塞'}`);
+    return num(force[pis[i].id], places(i, u, xs), 0);
+  };
+  // 初始压强：没写的按活塞平衡推。通大气时从最上面往下推；封闭时从写了压强的那段往两边推，一段都没写就当最上面是大气压强
+  const startP = (patm: number, tilt: number) => {
+    const xs = sp.chambers.map(() => 0), ps = sp.chambers.map((c) => c.p === undefined ? undefined : num(c.p, vars)), more = (j: number) => j < pis.length ? load(j, tilt, 0, 0, xs) : 0;
+    if (!open && ps.every((p) => p === undefined)) ps[n - 1] = patm;
+    for (let i = n - 1; i >= 0; i--) if (ps[i] === undefined) { const up = i < n - 1 ? ps[i + 1] : open ? patm : undefined; if (up !== undefined) ps[i] = up - more(i); }
+    for (let i = 1; i < n; i++) if (ps[i] === undefined) ps[i] = ps[i - 1]! + more(i - 1);
+    return ps as number[];
+  };
   const p0 = startP(base.patm, base.tilt);
   st.forEach((c, i) => { c.p = p0[i]; c.nR = c.p * c.L * A / c.T; });
   type State = { t: number; p: number[]; L: number[]; T: number[]; W: number[]; label: string; patm: number; tilt: number; nR: number[] };
   const hist: State[] = [{ t: 0, p: st.map((c) => c.p), L: st.map((c) => c.L), T: st.map((c) => c.T), W: st.map(() => 0), label: '初态', patm: base.patm, tilt: base.tilt, nR: st.map((c) => c.nR) }];
   const marks: { t: number; label: string }[] = [];
   let tNow = 0, patm = base.patm, tilt = base.tilt;
-  for (const step of sp.steps) {
-    const D = num(step.duration, vars, 3), N = 120, s0 = hist.at(-1)!, patm0 = patm, tilt0 = tilt, patm1 = step.patm !== undefined ? num(step.patm, vars) : patm, tilt1 = step.tilt !== undefined ? num(step.tilt, vars) : tilt;
+  for (const step of steps) {
+    const D = num(step.duration, vars, 3), N = 120, s0 = hist.at(-1)!, patm0 = patm, tilt0 = tilt, patm1 = step.patm !== undefined ? num(step.patm, { ...vars, u: 1 }) : patm, tilt1 = step.tilt !== undefined ? num(step.tilt, { ...vars, u: 1 }) : tilt;
     const T0 = [...s0.T], ad = new Set(step.adiabatic ?? []);
     const add0 = s0.nR.slice();
     for (let k = 1; k <= N; k++) {
       const u = k / N, prev = hist.at(-1)!, Tn = [...prev.T], nR = [...prev.nR];
       st.forEach((c, i) => {
-        const e = step.T?.[c.id]; if (e !== undefined) Tn[i] = num(e, { ...vars, u, T0: T0[i] });
+        const e = step.T?.[c.id]; if (e !== undefined) Tn[i] = num(e, { T0: T0[i], ...vars, u });
         const lk = step.leak?.[c.id]; if (lk !== undefined) nR[i] = add0[i] * (1 + (num(lk, vars) - 1) * u);
         const ad2 = step.add?.[c.id]; if (ad2 !== undefined) nR[i] = add0[i] + num(ad2, vars) * u;
       });
-      const pa = patm0 + (patm1 - patm0) * u, ti = tilt0 + (tilt1 - tilt0) * u, ex = step.force !== undefined ? num(step.force, { ...vars, u }) : 0;
+      // 写成数时从原来的值匀速变到它；式子里含进度 u 时按式子
+      const pa = byProgress(step.patm) ? num(step.patm, { ...vars, u }) : patm0 + (patm1 - patm0) * u, ti = byProgress(step.tilt) ? num(step.tilt, { ...vars, u }) : tilt0 + (tilt1 - tilt0) * u;
       // 未知数：每段长度。方程：相邻气体的压强差等于活塞受的外力
-      const L = [...prev.L], pressure = (Lc: number[], i: number) => ad.has(st[i].id) ? prev.p[i] * (prev.L[i] / Lc[i]) ** gamma : nR[i] * Tn[i] / (Lc[i] * A);
+      const L = [...prev.L], pressure = (Lc: number[], i: number) => ad.has(st[i].id) ? prev.p[i] * (prev.L[i] / Lc[i]) ** gammaOf(i) : nR[i] * Tn[i] / (Lc[i] * A);
       const heights = (Lc: number[]) => { const xs: number[] = []; let h = 0; for (let i = 0; i < n; i++) { h += Lc[i]; xs.push(h); h += pis[i]?.len ?? 0; } return xs; };
-      const res = (Lc: number[]) => { const xs = heights(Lc), out: number[] = []; for (let i = 0; i < n; i++) { const up = i < n - 1 ? pressure(Lc, i + 1) : open ? pa : null; if (up === null) { out.push(Lc.reduce((a, b) => a + b, 0) + pis.reduce((a, b) => a + b.len, 0) - total); continue; } const lim = pis[i]?.stops; if (lim && ((xs[i] <= lim[0] + 1e-12 && pressure(Lc, i) - up + (i < pis.length ? load(i, pa, ti, u, i === pis.length - 1 ? ex : 0, xs) : 0) < 0) || (xs[i] >= lim[1] - 1e-12 && pressure(Lc, i) - up + load(i, pa, ti, u, i === pis.length - 1 ? ex : 0, xs) > 0))) { out.push(xs[i] - (xs[i] <= lim[0] + 1e-12 ? lim[0] : lim[1])); continue; } out.push(pressure(Lc, i) - up + (i < pis.length ? load(i, pa, ti, u, i === pis.length - 1 ? ex : 0, xs) : 0)); } return out; };
+      const res = (Lc: number[]) => { const xs = heights(Lc), out: number[] = []; for (let i = 0; i < n; i++) { const up = i < n - 1 ? pressure(Lc, i + 1) : open ? pa : null; if (up === null) { out.push(Lc.reduce((a, b) => a + b, 0) + pis.reduce((a, b) => a + b.len, 0) - total); continue; } const lim = pis[i]?.stops; if (lim && ((xs[i] <= lim[0] + 1e-12 && pressure(Lc, i) - up + (i < pis.length ? load(i, ti, u, pushed(step.force, i, u, xs), xs) : 0) < 0) || (xs[i] >= lim[1] - 1e-12 && pressure(Lc, i) - up + load(i, ti, u, pushed(step.force, i, u, xs), xs) > 0))) { out.push(xs[i] - (xs[i] <= lim[0] + 1e-12 ? lim[0] : lim[1])); continue; } out.push(pressure(Lc, i) - up + (i < pis.length ? load(i, ti, u, pushed(step.force, i, u, xs), xs) : 0)); } return out; };
       for (let it = 0; it < 40; it++) {
         const r = res(L); if (r.every((x, i) => Math.abs(x) < 1e-9 * Math.max(1, Math.abs(prev.p[i])))) break;
         const J = Array.from({ length: n }, () => new Array(n + 1).fill(0));
@@ -55,10 +78,21 @@ export function gas(sp: GasSpec, vars: Record<string, number>): LabOut {
         for (let i = 0; i < n; i++) { const d = Math.abs(J[i][i]) < 1e-30 ? 0 : J[i][n] / J[i][i]; L[i] = Math.max(L[i] + Math.max(-L[i] * .5, Math.min(L[i] * .5 + 1e-9, d)), 1e-9); }
         for (let i = 0; i < n; i++) { const lim = pis[i]?.stops; if (lim) { const xs = heights(L); if (xs[i] < lim[0]) L[i] += lim[0] - xs[i]; if (xs[i] > lim[1]) L[i] -= xs[i] - lim[1]; } }
       }
-      // p-V 图上走直线：终点由状态方程定，途中压强和体积一起线性变
-      if (step.line) { const i = st.findIndex((c) => c.id === step.line!.chamber), V1 = num(step.line.V, vars), T1 = num(step.line.T, vars), p1 = s0.nR[i] * T1 / V1, V = s0.L[i] * A + (V1 - s0.L[i] * A) * u, pp = s0.p[i] + (p1 - s0.p[i]) * u; L[i] = V / A; Tn[i] = pp * V / nR[i]; }
-      const p = L.map((_, i) => pressure(L, i)), Tt = Tn.map((T, i) => ad.has(st[i].id) ? p[i] * L[i] * A / nR[i] : T);
-      const W = prev.W.map((w, i) => w + (p[i] + prev.p[i]) / 2 * (L[i] - prev.L[i]) * A);
+      // p-V 图上走直线：终点由状态方程定，途中压强和体积一起线性变；同时写了绝热时走绝热线（两端状态定出曲线，只给末体积时用 γ）；
+      // 只给末体积、没说末温度和末压强，或写了 isothermal：温度不变，走等温线（和“T 不写就是等温”一致）
+      const line = step.line, li = line ? st.findIndex((c) => c.id === line.chamber || c.id === (line as { id?: string }).id) : -1;
+      if (line && li < 0 && n > 1) throw new Error(`gas 的 line.chamber "${String(line.chamber)}" 不是已有的气体：${st.map((c) => c.id).join('、')}`);
+      const i1 = Math.max(li, 0); let onLine: number | undefined;
+      if (line) {
+        const V0 = s0.L[i1] * A, V1 = line.V === undefined ? V0 : num(line.V, vars), p1 = line.p !== undefined ? num(line.p, vars) : s0.nR[i1] * num(line.T, vars, s0.T[i1]) / V1, V = V0 + (V1 - V0) * u;
+        const bare = line.p === undefined && line.T === undefined, hot = !ad.has(st[i1].id) && (bare || (step.isothermal ?? []).includes(st[i1].id));
+        const Vu = hot && line.V === undefined && p1 > 0 ? V0 + (s0.p[i1] * V0 / p1 - V0) * u : V;   // 等温线只给了末压强：末体积由 pV 不变定
+        onLine = hot ? s0.p[i1] * V0 / Vu : ad.has(st[i1].id) && V1 !== V0 && p1 > 0 ? s0.p[i1] * (V / V0) ** (bare ? -gammaOf(i1) : Math.log(p1 / s0.p[i1]) / Math.log(V1 / V0)) : s0.p[i1] + (p1 - s0.p[i1]) * u;
+        L[i1] = Vu / A; Tn[i1] = onLine * Vu / nR[i1];
+      }
+      const p = L.map((_, i) => onLine !== undefined && i === i1 ? onLine : pressure(L, i)), Tt = Tn.map((T, i) => ad.has(st[i].id) ? p[i] * L[i] * A / nR[i] : T);
+      // 绝热又没有气体进出：做的功正好等于内能的减少，直接这样算，吸热就是 0，不留数值积分的零头
+      const W = prev.W.map((w, i) => ad.has(st[i].id) && nR[i] === prev.nR[i] && !(line && i === i1) ? w - st[i].Cv * nR[i] * (Tt[i] - prev.T[i]) : w + (p[i] + prev.p[i]) / 2 * (L[i] - prev.L[i]) * A);
       hist.push({ t: tNow + D * u, p, L, T: Tt, W, label: step.label ?? '', patm: pa, tilt: ti, nR });
     }
     tNow += D; patm = patm1; tilt = tilt1; if (step.label) marks.push({ t: tNow, label: step.label });
@@ -102,14 +136,17 @@ export function gas(sp: GasSpec, vars: Record<string, number>): LabOut {
 const pv = (p: number) => { if (p >= 1e4) return `${(p / 1e5).toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}×10⁵ Pa`; return `${fixed(p, 2)} Pa`; };
 
 
+/** 式子里用到了进度 u（0→1）：过程中的值就是它自己，不再插值 */
+const byProgress = (x: Num | undefined) => typeof x === 'string' && dependencies(x).names.has('u');
+
 // ---------- 任意连接：几段气体、几个活塞，活塞可有摩擦、卡环、被拉动 ----------
 type NetPiston = { id: string; A?: Num; of?: string; to?: string; out?: 'up' | 'down' | 'left' | 'right'; m?: Num; load?: Num; F?: Num; f?: Num; stops?: [Num, Num]; x?: Num };
 type NetStep = { force?: Record<string, Num>; label?: string; duration?: Num; T?: Record<string, Num>; adiabatic?: string[]; move?: Record<string, Num>; add?: Record<string, Num>; patm?: Num; open?: [string, string] };
-type NetSpec = { valves?: { from: string; to: string; dp: Num }[]; patm?: Num; chambers: { id: string; p?: Num; V?: Num; L?: Num; A?: Num; T: Num; Cv?: Num }[]; pistons: NetPiston[]; steps: NetStep[]; g?: Num };
+type NetSpec = { valves?: { from: string; to: string; dp: Num }[]; patm?: Num; chambers: { id: string; p?: Num; V?: Num; L?: Num; A?: Num; T: Num; Cv?: Num }[]; pistons: NetPiston[]; steps?: NetStep[]; g?: Num };
 
 function gasNet(sp: NetSpec, vars: Record<string, number>): LabOut {
-  const g = num(sp.g, vars, vars.g ?? 10), gam = 5 / 3;
-  const C = sp.chambers.map((c) => { const A = num(c.A, vars, 1), V = c.V !== undefined ? num(c.V, vars) : num(c.L, vars) * A, T = num(c.T, vars); return { id: c.id, V0: V, T0: T, Cv: c.Cv === undefined ? 1.5 : num(c.Cv, vars), p0spec: c.p }; });
+  const g = num(sp.g, vars, vars.g ?? 10), gam = (j: number) => 1 + 1 / C[j].Cv;
+  const C = sp.chambers.map((c) => { const A = num(c.A, vars, 1), V = c.V !== undefined ? num(c.V, vars) : num(c.L, vars) * A, T = num(c.T, vars); return { id: c.id, V0: V, T0: T, Cv: heatCapacity(c.Cv, vars), p0spec: c.p }; });
   const idx = (id?: string) => C.findIndex((c) => c.id === id);
   const Pn = sp.pistons.map((q) => ({ id: q.id, A: num(q.A, vars, 1), a: q.of ? idx(q.of) : 0, b: q.to ? idx(q.to) : -1, out: q.out ?? 'right', m: num(q.m, vars), load: num(q.load, vars), Fx: q.F, f: num(q.f, vars), stops: q.stops?.map((x) => num(x, vars)) as [number, number] | undefined, x0: num(q.x, vars) }));
   // 重力沿活塞外法线的分量：向下为正
@@ -124,15 +161,16 @@ function gasNet(sp: NetSpec, vars: Record<string, number>): LabOut {
   type St = { t: number; x: number[]; V: number[]; T: number[]; p: number[]; n: number[]; W: number[]; Wd: number[]; Wf: number[]; Fd: number[]; label: string; patm: number };
   const first: St = { t: 0, x: Pn.map((q) => q.x0), V: C.map((c) => c.V0), T: C.map((c) => c.T0), p: [...p0], n: [...nR], W: C.map(() => 0), Wd: Pn.map(() => 0), Wf: Pn.map(() => 0), Fd: Pn.map(() => 0), label: '初态', patm };
   const hist: St[] = [first], marks: { t: number; label: string }[] = [];
+  const sliver = 1e-9 * C.reduce((q, c) => q + c.V0, 0);   // 活塞贴着缸底、缸顶时体积是 0：留一丝缝，压强才算得出（对别的情形只差十亿分之一）
   const volumes = (x: number[], base: St) => { const V = [...base.V]; Pn.forEach((q, i) => { const d = (x[i] - base.x[i]) * q.A; V[q.a] += d; if (q.b >= 0) V[q.b] -= d; }); return V; };
-  for (const step of sp.steps) {
-    const D = num(step.duration, vars, 4), M = 240, s0 = hist.at(-1)!, T0 = [...s0.T], pa0 = patm, pa1 = step.patm !== undefined ? num(step.patm, vars) : patm, ad = new Set(step.adiabatic ?? []);
+  for (const step of sp.steps ?? []) {
+    const D = num(step.duration, vars, 4), M = 240, s0 = hist.at(-1)!, T0 = [...s0.T], pa0 = patm, pa1 = step.patm !== undefined ? num(step.patm, { ...vars, u: 1 }) : patm, ad = new Set(step.adiabatic ?? []);
     let mode = Pn.map((_, i) => step.move?.[Pn[i].id] !== undefined ? 'drive' : 'hold');
     stepForce = { ...stepForce, ...(step.force ?? {}) };
     for (let k = 1; k <= M; k++) {
-      const u = k / M, prev = hist.at(-1)!, pa = pa0 + (pa1 - pa0) * u, Tn = C.map((c, j) => { const e = step.T?.[c.id]; return e !== undefined ? num(e, { ...vars, u, T0: T0[j] }) : prev.T[j]; });
+      const u = k / M, prev = hist.at(-1)!, pa = byProgress(step.patm) ? num(step.patm, { ...vars, u }) : pa0 + (pa1 - pa0) * u, Tn = C.map((c, j) => { const e = step.T?.[c.id]; return e !== undefined ? num(e, { T0: T0[j], ...vars, u }) : prev.T[j]; });
       let n = [...prev.n]; for (const [id, e] of Object.entries(step.add ?? {})) { const j = idx(id); n[j] = s0.n[j] + num(e, { ...vars, u }) * u; }
-      const pres = (x: number[]) => { const V = volumes(x, prev); return C.map((c, j) => ad.has(c.id) ? prev.p[j] * (prev.V[j] / V[j]) ** gam : n[j] * Tn[j] / V[j]); };
+      const pres = (x: number[]) => { const V = volumes(x, prev); return C.map((c, j) => !n[j] ? 0 : ad.has(c.id) ? prev.p[j] * ((prev.V[j] + sliver) / (V[j] + sliver)) ** gam(j) : n[j] * Tn[j] / (V[j] + sliver)); };   // 真空：压缩到没有体积也还是 0
       let x = [...prev.x]; Pn.forEach((q, i) => { const e = step.move?.[q.id]; if (e !== undefined) x[i] = s0.x[i] + num(e, { ...vars, u }); });
       const settle = () => {
       // 准静态：先按“都不动”试，受力超过摩擦的放开；放开的活塞解力平衡；解出来反向的再卡住
@@ -143,7 +181,12 @@ function gasNet(sp: NetSpec, vars: Record<string, number>): LabOut {
           const res = (y: number[]) => { const p = pres(y); return ids.map((i) => force(i, y, p, pa, u) - dirn[i] * Pn[i].f); }, r = res(x);
           if (r.every((v, j) => Math.abs(v) < 1e-9 * (Math.abs(prev.p[0]) * Pn[ids[j]].A + 1))) break;
           const m = ids.length, J = Array.from({ length: m }, () => new Array(m + 1).fill(0));
-          ids.forEach((i, c) => { const e = Math.max(Math.abs(prev.V[Pn[i].a]) / Pn[i].A * 1e-6, 1e-9), y = [...x]; y[i] += e; const rp = res(y); for (let q = 0; q < m; q++) J[q][c] = (rp[q] - r[q]) / e; });
+          // 压强对活塞位置的导数直接写出来（p 与体积成反比，绝热时是 V^-γ）；活塞贴着缸底时体积几乎是 0，差分会跨到负体积那边去
+          const V = volumes(x, prev), p = pres(x), slope = (j: number, k: number) => j < 0 ? 0 : -(ad.has(C[j].id) ? gam(j) : 1) * p[j] / (V[j] + sliver) * ((Pn[k].a === j ? Pn[k].A : 0) - (Pn[k].b === j ? Pn[k].A : 0));
+          ids.forEach((i, q) => ids.forEach((k, c) => {
+            let own = 0; if (i === k && (Pn[i].Fx !== undefined || stepForce[Pn[i].id] !== undefined)) { const e = Math.max(Math.abs(prev.V[Pn[i].a]) / Pn[i].A * 1e-6, 1e-9), y = [...x]; y[i] += e; own = (force(i, y, p, pa, u) - force(i, x, p, pa, u)) / e; }   // 弹簧这类随位置变的力
+            J[q][c] = (slope(Pn[i].a, k) - slope(Pn[i].b, k)) * Pn[i].A + own;
+          }));
           for (let q = 0; q < m; q++) J[q][m] = -r[q];
           for (let c = 0; c < m; c++) { let b = c; for (let q = c; q < m; q++) if (Math.abs(J[q][c]) > Math.abs(J[b][c])) b = q; [J[c], J[b]] = [J[b], J[c]]; if (Math.abs(J[c][c]) < 1e-30) continue; for (let q = 0; q < m; q++) if (q !== c) { const f = J[q][c] / J[c][c]; for (let w = c; w <= m; w++) J[q][w] -= f * J[c][w]; } }
           ids.forEach((i, c) => { const d = Math.abs(J[c][c]) < 1e-30 ? 0 : J[c][m] / J[c][c], lim = Math.abs(prev.V[Pn[i].a]) / Pn[i].A * .3 + 1e-9; x[i] += Math.max(-lim, Math.min(lim, d)); });
@@ -153,7 +196,8 @@ function gasNet(sp: NetSpec, vars: Record<string, number>): LabOut {
           if (mode[i] === 'drive') return;
           if (q.stops) { if (x[i] < q.stops[0]) { x[i] = q.stops[0]; dirn[i] = 0; changed = true; } if (x[i] > q.stops[1]) { x[i] = q.stops[1]; dirn[i] = 0; changed = true; } }
           if (dirn[i] === 0) { const F = force(i, x, p, pa, u), atStop = q.stops && ((x[i] <= q.stops[0] && F < 0) || (x[i] >= q.stops[1] && F > 0)); if (!atStop && Math.abs(F) > q.f * (1 + 1e-9) + 1e-9) { dirn[i] = Math.sign(F); changed = true; } }
-          else if ((x[i] - prev.x[i]) * dirn[i] < -1e-12) { x[i] = prev.x[i]; dirn[i] = 0; changed = true; }
+          // 有摩擦的活塞解出来反向，说明其实没动；没有摩擦的往哪边都行
+          else if (q.f > 0 && (x[i] - prev.x[i]) * dirn[i] < -1e-12) { x[i] = prev.x[i]; dirn[i] = 0; changed = true; }
         });
         if (!changed) break;
       }
@@ -165,8 +209,8 @@ function gasNet(sp: NetSpec, vars: Record<string, number>): LabOut {
         if (over(0) <= 0) { n = n0; x = x0; settle(); continue; }
         let lo = 0, hi = n0[a] * .5; for (let q = 0; q < 50; q++) { const m = (lo + hi) / 2; if (over(m) > 0) lo = m; else hi = m; } over(hi);
       }
-      const V = volumes(x, prev), p = pres(x), T = C.map((c, j) => ad.has(c.id) ? p[j] * V[j] / n[j] : Tn[j]), pm = prev.p.map((v, j) => (v + p[j]) / 2), W = prev.W.map((w, j) => w + pm[j] * (V[j] - prev.V[j]));
-      const Fd = Pn.map((_, i) => mode[i] === 'drive' ? -force(i, x, p, pa, u) : 0), Wd = prev.Wd.map((w, i) => w + (Fd[i] + (prev.Fd[i] || Fd[i])) / 2 * (x[i] - prev.x[i])), Wf = prev.Wf.map((w, i) => w + Pn[i].f * Math.abs(x[i] - prev.x[i]));
+      const V = volumes(x, prev), p = pres(x), T = C.map((c, j) => ad.has(c.id) ? p[j] * V[j] / n[j] : Tn[j]), pm = prev.p.map((v, j) => (v + p[j]) / 2), W = prev.W.map((w, j) => ad.has(C[j].id) && n[j] === prev.n[j] ? w - C[j].Cv * (p[j] * V[j] - prev.p[j] * prev.V[j]) : w + pm[j] * (V[j] - prev.V[j]));   // 绝热：功等于内能的减少，吸热正好是 0
+      const Fd = Pn.map((q, i) => mode[i] === 'drive' ? -force(i, x, p, pa, u) + (stepForce[q.id] === undefined ? 0 : num(stepForce[q.id], { ...vars, u, x: x[i] })) : 0), Wd = prev.Wd.map((w, i) => w + (Fd[i] + (prev.Fd[i] || Fd[i])) / 2 * (x[i] - prev.x[i])), Wf = prev.Wf.map((w, i) => w + Pn[i].f * Math.abs(x[i] - prev.x[i]));
       hist.push({ t: prev.t + D / M, x, V, T, p, n, W, Wd, Wf, Fd, label: step.label ?? '', patm: pa });
     }
     patm = pa1; if (step.label) marks.push({ t: hist.at(-1)!.t, label: step.label }); mode = [];

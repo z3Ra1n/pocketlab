@@ -1,0 +1,165 @@
+{
+ "name": "2026 山东",
+ "title": "2026 年高考物理（山东卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "直线运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 3,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "卫星",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光的折射",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面、功和能",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "交流电、导体棒",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹簧、直线运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "机械波、简谐运动",
+   "sec": "振动与波",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电场、圆弧轨道",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 12,
+   "type": "多选",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "导体棒、磁场",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "实验",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：用智能小车测量物体间动摩擦因数",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "实验",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测量光的波长",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "气体、直线运动",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "导体棒、磁场",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 17,
+   "type": "计算",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "平抛、碰撞",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 18,
+   "type": "计算",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "速度选择器、受力平衡",
+   "sec": "电场与磁场",
+   "state": "partial"
+  }
+ ]
+}

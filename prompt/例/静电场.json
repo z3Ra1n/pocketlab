@@ -1,0 +1,140 @@
+{
+ "题目": "x 轴上 A(−a, 0)、B(a, 0) 两点分别固定电荷量为 +Q 和 −Q 的点电荷，O 为 AB 中点，C 点在 y 轴上，OC=a。下列说法正确的是：A. O 点的电场强度大小为 2kQ/a²；B. C 点的电势比 O 点高。",
+ "回答": {
+  "stem": "$x$ 轴上 $A(-a,0)$、$B(a,0)$ 两点分别固定电荷量为 $+Q$ 和 $-Q$ 的点电荷，$O$ 为 $AB$ 中点，$C$ 点在 $y$ 轴上，$OC=a$。下列说法正确的是",
+  "idea": "等量异种电荷连线的中垂线是等势线；中点的场强由两个电荷的场强同向相加。",
+  "constants": {
+   "k": 9000000000
+  },
+  "params": {
+   "a": [
+    0.3,
+    "m",
+    "距离 a，数值任取"
+   ],
+   "Q": [
+    2e-9,
+    "C",
+    "电荷量 Q，数值任取"
+   ]
+  },
+  "samples": [
+   {
+    "a": 0.5,
+    "Q": 4e-9
+   }
+  ],
+  "scene": {
+   "surfaces": [],
+   "bodies": [],
+   "electro": {
+    "k": "k",
+    "charges": [
+     {
+      "id": "A",
+      "q": "Q",
+      "at": [
+       "-a",
+       0
+      ]
+     },
+     {
+      "id": "B",
+      "q": "-Q",
+      "at": [
+       "a",
+       0
+      ]
+     }
+    ],
+    "probes": [
+     {
+      "id": "O",
+      "at": [
+       0,
+       0
+      ]
+     },
+     {
+      "id": "C",
+      "at": [
+       0,
+       "a"
+      ]
+     }
+    ],
+    "range": [
+     "-2.5*a",
+     "-1.8*a",
+     "2.5*a",
+     "1.8*a"
+    ],
+    "duration": 2
+   }
+  },
+  "asks": [
+   {
+    "id": "A",
+    "text": "$O$ 点的电场强度大小为 $\\frac{2kQ}{a^2}$",
+    "think": [
+     "两个电荷在 $O$ 点的场强都向右，直接相加。"
+    ],
+    "at": {
+     "event": "end"
+    },
+    "expr": "val(E_O)",
+    "answer": "2*k*Q/a^2",
+    "unit": "V/m",
+    "option": {
+     "label": "A",
+     "text": "$O$ 点的电场强度大小为 $\\frac{2kQ}{a^2}$",
+     "correct": true,
+     "claim": "approx(val(E_O),2*k*Q/a^2,1e-6,0)"
+    }
+   },
+   {
+    "id": "B",
+    "text": "$C$ 点的电势比 $O$ 点高",
+    "think": [
+     "$O$、$C$ 都在中垂线上。"
+    ],
+    "at": {
+     "event": "end"
+    },
+    "option": {
+     "label": "B",
+     "text": "$C$ 点的电势比 $O$ 点高",
+     "correct": false,
+     "claim": "val(phi_C)-val(phi_O)>1e-6*k*Q/a"
+    }
+   }
+  ],
+  "solution": {
+   "A": [
+    {
+     "say": "两个点电荷在 $O$ 点的场强大小相等、方向都向右。",
+     "tex": "E_O=2\\cdot\\frac{kQ}{a^2}",
+     "at": {
+      "event": "end"
+     },
+     "check": {
+      "at": {
+       "event": "end"
+      },
+      "expr": "val(Ex_O)",
+      "value": "2*k*Q/a^2"
+     }
+    }
+   ],
+   "B": [
+    {
+     "say": "等量异种电荷的中垂线是等势线，$C$ 点和 $O$ 点电势相等。",
+     "tex": "\\varphi_C=\\varphi_O=0",
+     "at": {
+      "event": "end"
+     }
+    }
+   ]
+  }
+ }
+}

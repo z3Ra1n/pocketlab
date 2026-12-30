@@ -32,7 +32,7 @@ add('2025 新课标 13 液滴', {
 add('2025 地方 13 盖玻片', {
   params: { n: [1.5, '', '折射率'], d: [.002, 'm', '厚度'], h: [.0002, 'm', '间距'], no: [1, '', '间隙介质'] }, constants: { c: 3e8 },
   scene: S({ optics: { media: [{ id: '盖玻片', n: 'n', poly: [[-.01, 0], [.01, 0], [.01, 'd'], [-.01, 'd']] }, { id: '间隙', n: 'no', poly: [[-.01, 'd'], [.01, 'd'], [.01, 'd+h'], [-.01, 'd+h']] }], screens: [{ id: '物镜', from: [-.01, 'd+h'], to: [.01, 'd+h'] }], rays: [{ id: 'a', from: [0, 1e-7], dir: 90 }] } }),
-  asks: [{ id: '1', text: '透光面积', expr: 'pi*(d*tan(val(C_盖玻片)*pi/180))^2', answer: 1.0e-5, unit: 'm²' }, { id: '2', text: '时间差', expr: 't1-val(time_a)', vals: { t1: { expr: 'val(time_a)' } }, with: { no: 1.5 }, answer: -3.3e-13 }],
+  asks: [{ id: '1', text: '透光面积', expr: 'pi*(d*tan(val(C_盖玻片)*pi/180))^2', answer: 1.0e-5, unit: 'm²', answerText: '约 1.0×10⁻⁵ m²' }, { id: '2', text: '时间差', expr: 'val(time_a)', with: { no: 1.5 }, answer: '(n*(d-1e-7)+1.5*h)/3e8' }],
 });
 add('2026 卷 15 电子偏转', {
   params: { m: [2, 'kg', 'm，任取'], e: [3, 'C', 'e，任取'], B0: [2, 'T', 'B0，任取'], R: [1.5, 'm', 'R，任取'], L: [2, 'm', 'L，任取'], d: [4, 'm', 'd，任取'], U2: [3, 'V', 'U2，任取'] }, samples: [{ m: 3, e: 2, B0: 3, R: 2, L: 3, d: 5, U2: 4 }],

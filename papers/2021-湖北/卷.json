@@ -1,0 +1,149 @@
+{
+ "name": "2021 湖北",
+ "title": "2021 年高考物理（湖北卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "原子弹与氢弹的核原理",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "10 米跳台自由落体",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "机枪反冲力与射出子弹数",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "由 E_k-s 图像求斜面物块的质量与摩擦力",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "双缝干涉与三棱镜色散",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电表示数与功率变化",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "地球与火星的会合周期和向心加速度之比",
+   "sec": "万有引力与航天",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "关于电场的判断",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "中性微粒在磁场中分裂",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "多选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "简谐横波的传播方向、周期与波速",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "多选",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电场中两小球的平衡",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "实验",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验题",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 13,
+   "type": "实验",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "用电流表估测电阻阻值",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "计算",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "倒置、悬挂、水平三种摆放的封闭气体",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "质检查出问题，还在修"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "竖直导轨上的非线性元件",
+   "sec": "电磁感应",
+   "state": "engine"
+  }
+ ]
+}

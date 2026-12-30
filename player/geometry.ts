@@ -1,6 +1,6 @@
 // 画面尺寸与物理尺寸分开：相机只看本问附近的运动，长木板显示局部。
 import type { SimResult, Snapshot, GeoSurface, V2 } from '../engine/sim.ts';
-import { arcPointPlan } from './arc-layout.ts';
+import { arcPointPlan, stopsAtEnds, softClamp, sizeCap } from './arc-layout.ts';
 import { sampleAt } from './timeline.ts';
 
 export { BODY_COLORS as COLORS } from './visual-rules.ts';
@@ -30,6 +30,7 @@ export function fitFrame(r: SimResult, w0: number, w1: number): Frame {
   for (const g of r.geo.surfaces) for (const s of g.host ? snaps : [snaps[0]]) {
     const o = offsetOf(g, s);
     for (const p of surfacePoints(g)) ps.push([p[0] + o[0], p[1] + o[1]]);
+    if (g.tether && g.c) ps.push([g.c[0] + o[0], g.c[1] + o[1]]);   // 绳、杆的悬点也要在画面里
   }
   const gx = ps.map((p) => p[0]), gy = ps.map((p) => p[1]);
   const min = (xs: number[]) => xs.reduce((a, b) => Math.min(a, b), Infinity);
@@ -85,13 +86,15 @@ function pointPlan(r: SimResult, f: Frame, s: Snapshot): Record<string, { offset
     const normal = -b.x * u[1] + b.y * u[0];
     let line = lines.find((l) => Math.abs(l.u[0] * u[1] - l.u[1] * u[0]) < 1e-9 && Math.abs(l.normal - normal) < 1e-9);
     if (!line) { line = { u, normal, items: [] }; lines.push(line); }
-    const coord = (id: string, snap: Snapshot) => snap.bodies[id].x * u[0] + snap.bodies[id].y * u[1];
+    const coord = (id: string, snap: Snapshot) => { const b = snap.bodies[id] ?? s.bodies[id]; return b.x * u[0] + b.y * u[1]; };   // 分裂出来的物体在初态里还不存在：用当前位置
     let low = -Infinity, high = Infinity;
     if (surface?.kind === 'seg') {
       const off = offsetOf(surface, s);
       const a = (surface.p0![0] + off[0]) * u[0] + (surface.p0![1] + off[1]) * u[1];
       const b = (surface.p1![0] + off[0]) * u[0] + (surface.p1![1] + off[1]) * u[1];
-      low = Math.min(a, b); high = Math.max(a, b);
+      const stop = stopsAtEnds(r, surface), forward = a <= b;   // 接着别的轨道的那一端不挡，图标连续地走过接口
+      low = (forward ? stop.start : stop.end) ? Math.min(a, b) : -Infinity;
+      high = (forward ? stop.end : stop.start) ? Math.max(a, b) : Infinity;
     } else if (s.bodies[b.on]) {
       const host = r.geo.bodies.find((g) => g.id === b.on)!;
       const a = coord(b.on, s), end = a + host.L * direction;
@@ -109,12 +112,12 @@ function pointPlan(r: SimResult, f: Frame, s: Snapshot): Record<string, { offset
   for (const { items } of lines) {
     // 以初态次序处理重合点。碰撞时不因舍入交换图标。
     items.sort((a, b) => a.initial - b.initial || a.id.localeCompare(b.id));
-    let width = f.body;
+    let width = Math.min(f.body, ...items.map((it) => sizeCap(r, it.id)));
     // 所有端点约束共同决定能放下的最大图标宽度。
     for (let i = 0; i < items.length; i++) for (let j = i; j < items.length; j++) width = Math.min(width, Math.max(0, (items[j].high - items[i].low) / (j - i + 1)));
     type Block = { start: number; end: number; sum: number; n: number; low: number; high: number; value: number };
     const blocks: Block[] = [];
-    const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+    const clamp = (x: number, lo: number, hi: number) => softClamp(x, lo, hi, width);
     items.forEach((item, i) => {
       const sum = item.x - i * width, low = item.low + width / 2 - i * width, high = item.high - width / 2 - i * width;
       blocks.push({ start: i, end: i, sum, n: 1, low, high, value: clamp(sum, low, high) });
@@ -141,22 +144,29 @@ export function springEnds(r: SimResult, f: Frame, s: Snapshot, sp: Snapshot['sp
   else { p = a.c; q = b.c; }
   return { p, q, ia: boardA ? 0 : a.size / 2, ib: boardB ? 0 : b.size / 2 };
 }
+/** 物体中心到圆心的距离：外侧 R + 半个尺寸；里侧的球 R − 半径；里侧的方块平底两角搭在弧上，中心再抬高一点，不让两角陷进轨道；管道里在中线 */
+function restRadius(surf: GeoSurface, size: number, ball: boolean): number {
+  const R = surf.R!;
+  if (surf.side === 'tube') return R;
+  if (surf.side === 'outside') return R + size / 2;
+  return (ball || size >= 2 * R ? R : Math.sqrt(R * R - size * size / 4)) - size / 2;
+}
 function rawBodyPose(r: SimResult, f: Frame, id: string, s: Snapshot): { c: V2; ang: number; size: number; length: number } {
   const g = r.geo.bodies.find((g) => g.id === id)!, b = s.bodies[id];
   if (r.script) { const size = g.L || f.body * 1.15; return { c: [b.x, b.y], ang: 0, size, length: size }; }
-  let size = g.kind === 'board' ? f.thick : g.L || f.body;
+  let size = g.kind === 'board' ? f.thick : g.L || Math.min(f.body, sizeCap(r, id));   // 质点图标全程同样大（走过急弯的按弯的大小）
   let length = g.kind === 'board' ? Math.min(g.L, f.span * 1.6) : size;
   const surf = r.geo.surfaces.find((g) => g.id === b.on);
   if (surf?.kind === 'arc') {
     const icon = !g.L ? arcPointPlan(r, f.body, s)[id] : undefined;
     if (icon) {
       size = icon.size; length = size;
-      const o = offsetOf(surf, s), sign = surf.side === 'tube' ? 0 : surf.side === 'outside' ? 1 : -1, radius = surf.R! + sign * size / 2;
+      const o = offsetOf(surf, s), radius = restRadius(surf, size, g.kind === 'ball');
       return { c: [surf.c![0] + o[0] + radius * Math.cos(icon.angle), surf.c![1] + o[1] + radius * Math.sin(icon.angle)], ang: icon.angle + (surf.side === 'outside' ? -1 : 1) * Math.PI / 2, size, length };
     }
-    const o = offsetOf(surf, s), dx = b.x - surf.c![0] - o[0], dy = b.y - surf.c![1] - o[1], R = Math.hypot(dx, dy) || 1;
-    const sign = surf.side === 'tube' ? 0 : surf.side === 'outside' ? 1 : -1;
-    return { c: [b.x + dx / R * sign * size / 2, b.y + dy / R * sign * size / 2], ang: Math.atan2(dy, dx) + (surf.side === 'outside' ? -1 : 1) * Math.PI / 2, size, length };
+    // 方向取引擎记下的位置，半径取轨道本身的半径：两帧之间按直线插值时会切弦，不能让物体跟着沉下去
+    const o = offsetOf(surf, s), dx = b.x - surf.c![0] - o[0], dy = b.y - surf.c![1] - o[1], R = Math.hypot(dx, dy) || 1, rr = restRadius(surf, size, g.kind === 'ball');
+    return { c: [surf.c![0] + o[0] + dx / R * rr, surf.c![1] + o[1] + dy / R * rr], ang: Math.atan2(dy, dx) + (surf.side === 'outside' ? -1 : 1) * Math.PI / 2, size, length };
   }
   let depth = 0, host = b.on;
   const visited = new Set<string>();
@@ -214,7 +224,7 @@ export type Supports = { fills: V2[][]; boards: { x0: number; x1: number; y0: nu
 export function supportPlan(r: SimResult, f: Frame, floor: number): Supports {
   const out: Supports = { fills: [], boards: [] };
   if (r.geo.plane === 'horizontal') return out;
-  const fixed = r.geo.surfaces.filter((g) => !g.host && g.kind !== 'ground' && !g.tether);
+  const fixed = r.geo.surfaces.filter((g) => !g.host && g.kind !== 'ground' && !g.tether && !(g.kind === 'seg' && Math.abs(g.p1![0] - g.p0![0]) <= Math.hypot(g.p1![0] - g.p0![0], g.p1![1] - g.p0![1]) * 1e-6));   // 竖直的线下面没有“底座”
   const line = (g: GeoSurface): V2[] => {
     if (g.kind !== 'seg') return surfacePoints(g);
     return Array.from({ length: 41 }, (_, i) => [g.p0![0] + (g.p1![0] - g.p0![0]) * i / 40, g.p0![1] + (g.p1![1] - g.p0![1]) * i / 40]);

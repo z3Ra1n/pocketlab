@@ -3,6 +3,7 @@
 import { nice, same, sameAnswer } from './num.ts';
 import type { Snapshot } from './sim.ts';
 import type { Source } from './source.ts';
+import type { BasisResult } from './basis.ts';
 
 export type Verdict = 'ok' | 'bad' | 'skip' | 'algebra' | 'custom';
 export type StepResult = {
@@ -10,13 +11,20 @@ export type StepResult = {
   say: string; tex?: string; verdict: Verdict; show?: { forces?: string[]; span?: string[]; gap?: [string, string]; label?: string };
   claimed?: number; engine?: number; t?: number; after?: boolean;   // after：这一步讲的是事件刚发生之后（碰后）
   reason?: string;                                // 对不上时的排查结论
+  note?: string;                                  // 核对项读不懂、没法比的原因：这一步只当讲解
   error?: string;
+  rounded?: boolean;                              // 写的是约数，四舍五入后一致
+  close?: number;                                 // 和引擎只差这么一点（多半是取近似）：不算错，也不算核验
   source?: Source;
+  basis?: BasisResult;                            // 这一步的依据（对象、过程、规律）和引擎检查结果
 };
 
 /** 对不上时，看看是不是常见的几类错误 */
 export function diagnose(claimed: number, engine: number): string {
   if (!Number.isFinite(engine)) return '引擎在这个时刻算不出这个量，可能是事件写错了，或者这一步指的时刻不对';
+  // 有一边是 0 时比值没有意义（0 和 0.001 会被当成“差了 1000 倍”），只提示检查这个量是否确实为零
+  if (claimed === 0) return '你写的是 0：检查这个量按题目条件是否确实为零（对称性、恰好到达、恰好不滑等条件），以及场景是否和题意一致';
+  if (Math.abs(engine) <= 1e-9 * Math.abs(claimed)) return '引擎算出这个量是 0：检查是不是某个条件让它恰好为零，或者这一步取的时刻不对';
   const r = claimed / engine;
   const near = (x: number, y: number, tol = 2e-3) => Math.abs(x - y) <= tol * Math.max(1, Math.abs(y));
   if (near(r, -1)) return '正负号相反：检查规定的正方向';
@@ -39,8 +47,9 @@ const asWritten = (x: number) => (Math.abs(x * 1e4 - Math.round(x * 1e4)) < 1e-6
 /** 生成可以贴回给学生 AI 的修复提示 */
 export function repairPrompt(items: { askId: string; askText: string; index: number; step: StepResult }[]): string {
   if (!items.length) return '';
-  const lines = items.map(({ askId, index, step }) =>
-    `- 第 (${askId}) 问第 ${index + 1} 步「${step.say}」：你写的是 ${asWritten(step.claimed!)}，按题目条件算出来应该是 ${nice(step.engine!)}。${step.reason ? `可能原因：${step.reason}。` : ''}`);
+  const lines = items.map(({ askId, index, step }) => !Number.isFinite(step.engine)
+    ? `- 第 (${askId}) 问第 ${index + 1} 步「${step.say}」：${step.reason ?? step.error ?? '引擎算不出这个量'}。`
+    : `- 第 (${askId}) 问第 ${index + 1} 步「${step.say}」：你写的是 ${asWritten(step.claimed!)}，按题目条件算出来应该是 ${nice(step.engine!)}。${step.reason ? `可能原因：${step.reason}。` : ''}`);
   return [
     '你给的解题过程里有几步和题目条件对不上，请逐条检查并改正，然后按原来的格式重新输出完整的 JSON：',
     ...lines,

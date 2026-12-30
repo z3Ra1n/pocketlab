@@ -1,0 +1,149 @@
+{
+ "name": "2024 山东",
+ "title": "2024 年高考物理（山东卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核电池：衰变类型与半衰期",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "机器人通过斜坡的最小动摩擦因数",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光滑斜面上木板通过 A 点的时间间隔之比",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "球形滚珠直径检测（等厚干涉）",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "“鹊桥二号”与地球同步卫星的质量之比",
+   "sec": "万有引力与航天",
+   "state": "partial"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体 p-V 循环的吸热与做功",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "缓慢拉动弹性绳连接的两块木板，求拉力做的功",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "旋转线圈与变化后的磁场区域",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "多选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "两列相向传播的简谐横波",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 11,
+   "type": "多选",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "半圆导轨上金属棒的电磁阻尼",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "多选",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜抛重物落到对岸平台",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "实验",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "气垫导轨碰撞实验（动量守恒）",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "实验",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：测电表内阻",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "计算",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三棱镜折射与半圆砖全反射",
+   "sec": "光学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "计算",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "青铜汲酒器（等温气体与液柱平衡）",
+   "sec": "热学",
+   "state": "engine"
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+ "name": "2025 全国理综",
+ "title": "2025 年高考理综（全国卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "CR450 动车组匀减速制动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "单选",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "天都一号环月椭圆轨道",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "单选",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "撑杆跳高重心提升的最大高度",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "匀强电场中的正点电荷",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "单选",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "正方形磁场中电子的三种出射时间",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 19,
+   "type": "多选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体 V–T 图上的压强比较",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 20,
+   "type": "多选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "学生队列形成的简谐波",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 21,
+   "type": "多选",
+   "folder": "21",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "转动金属圆环的感应电流",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "橡皮筋实验",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "键盘电容——按压改变电压与场强",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 25,
+   "type": "计算",
+   "folder": "25",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆弧下滑压弹簧，断开 P、Q 后小球与板相互作用",
+   "sec": "力学",
+   "state": "engine"
+  }
+ ]
+}

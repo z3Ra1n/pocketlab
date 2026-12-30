@@ -22,7 +22,7 @@ test('unsupported 接受并能读讲解，不回到格式错误拦截', () => {
   assert.ok(result.problem.unsupported); assert.ok(validateLesson(result.problem)); assert.equal(result.repair, undefined);
 });
 test('只有读不出的结构、小问、题干和讲解字符串类型会拒绝', () => {
-  for (const bad of ['普通文字', '{', { ...p, asks: [] }, { ...p, asks: [{ id: '1', text: '' }] }, { ...p, title: [] }, { ...p, stem: 1 }, { ...p, solution: [] }, { ...p, solution: { '1': [{ say: 1 }] } }, { ...p, solution: { '1': [{ say: '说明', tex: 3 }] } }]) {
+  for (const bad of ['普通文字', '{', { ...p, asks: [] }, { ...p, asks: [{ id: '1', text: '' }] }, { ...p, title: [] }, { ...p, stem: 1 }, { ...p, solution: '见解析' }, { ...p, solution: { '1': [{ say: 1 }] } }, { ...p, solution: { '1': [{ say: '说明', tex: 3 }] } }]) {
     assert.throws(() => readLessonReply(typeof bad === 'string' ? bad : JSON.stringify(bad)), { message: unreadable });
   }
 });

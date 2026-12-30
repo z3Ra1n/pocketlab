@@ -1,0 +1,127 @@
+{
+ "name": "2017 全国1理综",
+ "title": "2017 年高考理综（全国1卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "火箭反冲",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "单选",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "乒乓球的平抛运动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "氘核聚变释放的能量",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 19,
+   "type": "多选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "平行电流的相互作用",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 20,
+   "type": "多选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "点电荷的电势与场强",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 21,
+   "type": "多选",
+   "folder": "21",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "绳的动态平衡",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：研究小车在桌面上的直线运动",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "飞船返回地面",
+   "sec": "万有引力与航天",
+   "state": "partial"
+  },
+  {
+   "no": 25,
+   "type": "计算",
+   "folder": "25",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "变向电场中的油滴",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 33,
+   "type": "选考",
+   "folder": "33",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "分子速率与连通汽缸",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 34,
+   "type": "选考",
+   "folder": "34",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光的折射、机械波",
+   "sec": "振动与波",
+   "state": "engine"
+  }
+ ]
+}

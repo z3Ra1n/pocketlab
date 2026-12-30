@@ -5,6 +5,7 @@
 // frame/coil：从 +z 看逆时针为正，磁通量法向 +z；rotate：从内端到外端为正，omega>0 为逆时针。
 import { type LabOut, type Prim, num, fixed, blend, ink, soft, red, blue, amber, green } from './common.ts';
 import type { Num } from '../sim.ts';
+import { dependencies } from '../expr.ts';
 
 type RegionSpec = { x?: [Num, Num]; y?: [Num, Num]; B: Num };
 export type InductionSpec = {
@@ -34,19 +35,26 @@ export function induction(sp: InductionSpec, vars: Record<string, number>): LabO
     else d.push({ k: 'field', x0: X0, y0: Y0, x1: X1, y1: Y1, B: num(sp.B, { ...vars, x: (X0 + X1) / 2, y: 0, t }, 0) });
   };
   if (sp.kind === 'rails') {
-    const L = num(sp.L, vars, 1), mu = num(sp.mu, vars), inc = num(sp.incline, vars) * Math.PI / 180, rods = (sp.rods ?? []).map((r) => ({ id: r.id, m: num(r.m, vars), r: num(r.r, vars), x: num(r.x, vars), v: num(r.v, vars), F: r.F, fixed: !!r.fixed, drive: r.drive }));
+    const L = num(sp.L, vars, 1), mu = num(sp.mu, vars), inc = num(sp.incline, vars) * Math.PI / 180, rods = (sp.rods ?? []).map((r) => ({ id: r.id, m: num(r.m, vars), r: num(r.r, { t: 0, x: 0, ...vars }), x: num(r.x, vars), v: num(r.v, vars), F: r.F, fixed: !!r.fixed, drive: r.drive }));
     // 导轨左端接的支路：每条是 R、C、E 串联；short 成立时电容被短接，on 不成立时支路断开
     const ld = sp.load ?? {}, raw = (sp.branches ?? ((ld.R !== undefined || ld.C !== undefined || ld.E !== undefined) && !ld.open ? [ld] : [])) as NonNullable<InductionSpec['branches']>;
-    const list = raw.map((b) => ({ R: num(b.R, vars), C: b.C === undefined ? 0 : num(b.C, vars), E: num(b.E, vars), on: b.on, short: b.short, q0: num(b.q0, vars) })), nb = list.length;
+    const list = raw.map((b) => ({ R: num(b.R, { t: 0, x: 0, ...Object.fromEntries((sp.rods ?? []).map((r) => [`x_${r.id}`, 0])), ...vars }), C: b.C === undefined ? 0 : num(b.C, vars), E: num(b.E, vars), on: b.on, short: b.short, q0: num(b.q0, vars) })), nb = list.length;
     const Rl = list[0]?.R ?? Infinity, C = list[0]?.C ?? 0;
     const open = (k: number, t: number) => list[k].on !== undefined && num(list[k].on, { ...vars, t }) < .5;
     const shorted = (k: number, t: number) => list[k].short !== undefined && num(list[k].short, { ...vars, t }) >= .5;
-    type St = { t: number; x: number[]; v: number[]; a: number[]; q: number[]; Qh: number; Q: number[]; Qb: number[]; qp: number; I: number; Ir: number[]; Ib: number[]; emf: number; F: number[]; U: number; W: number; Pext: number };
-    const st: St = { t: 0, x: rods.map((r) => r.x), v: rods.map((r) => r.v), a: rods.map(() => 0), q: list.map((b) => b.q0), Qh: 0, Q: rods.map(() => 0), Qb: list.map(() => 0), qp: 0, I: 0, Ir: rods.map(() => 0), Ib: list.map(() => 0), emf: 0, F: rods.map(() => 0), U: 0, W: 0, Pext: 0 };
+    type St = { t: number; x: number[]; v: number[]; a: number[]; q: number[]; Qh: number; Q: number[]; Qb: number[]; qp: number; qr: number[]; qb: number[]; I: number; Ir: number[]; Ib: number[]; emf: number; F: number[]; U: number; W: number; Pext: number };
+    const st: St = { t: 0, x: rods.map((r) => r.x), v: rods.map((r) => r.v), a: rods.map(() => 0), q: list.map((b) => b.q0), Qh: 0, Q: rods.map(() => 0), Qb: list.map(() => 0), qp: 0, qr: rods.map(() => 0), qb: list.map(() => 0), I: 0, Ir: rods.map(() => 0), Ib: list.map(() => 0), emf: 0, F: rods.map(() => 0), U: 0, W: 0, Pext: 0 };
+    // 导轨、线框本身有电阻时，电阻随棒的位置或时间变：R 里可以写 t、x（第一根棒的位置）、x_棒id
+    const varies = (R: unknown) => typeof R === 'string' && (() => { try { return [...dependencies(R).names].some((n) => n === 't' || n === 'x' || n.startsWith('x_')); } catch { return false; } })();
+    const moving = [...raw.map((b, k) => ({ R: b.R, set: (R: number) => { list[k].R = R; } })), ...(sp.rods ?? []).map((b, k) => ({ R: b.r, set: (R: number) => { rods[k].r = R; } }))].filter((q) => varies(q.R));
+    const resist = (x: number[], t: number) => { if (!moving.length) return; const at = { ...vars, ...Object.fromEntries(rods.map((r, i) => [`x_${r.id}`, x[i]])), t, x: x[0] }; for (const q of moving) q.set(num(q.R, at)); };
+    // 外力式子里可以用别的棒的位置和速度：x_棒id、v_棒id（两棒之间连着弹簧、线框和杆一起动）
+    const linked = rods.some((r) => typeof r.F === 'string' && /\b[xv]_/.test(r.F)), others = (x: number[], v: number[]) => linked ? Object.fromEntries(rods.flatMap((r, i) => [[`x_${r.id}`, x[i]], [`v_${r.id}`, v[i]]])) : {};
     const rate = (x: number[], v0: number[], q: number[], t: number) => {
+      resist(x, t);
       const v = v0.map((u, i) => rods[i].drive !== undefined ? num(rods[i].drive, { ...vars, t, x: x[i] }) : u);
       const B = rods.map((_, i) => Bat(x[i], 0, t)), e = rods.map((_, i) => B[i] * L * v[i]);
-      const ext = rods.map((r, i) => r.F === undefined ? 0 : num(r.F, { ...vars, t, x: x[i], v: v[i] })), gravity = rods.map((r) => r.m * g * Math.sin(inc));
+      const ext = rods.map((r, i) => r.F === undefined ? 0 : num(r.F, { ...vars, ...others(x, v), t, x: x[i], v: v[i] })), gravity = rods.map((r) => r.m * g * Math.sin(inc));
       const friction = (i: number, F: number) => { if (mu === 0) return F; const f = mu * rods[i].m * g * Math.cos(inc); if (Math.abs(v[i]) > 1e-9) return F - Math.sign(v[i]) * f; return Math.abs(F) <= f ? 0 : F - Math.sign(F) * f; };
       // 单棒接纯电容、回路没有电阻：q = C(BLv − E)，电容把质量“加大”成 m + CB²L²
       if (rods.length === 1 && nb === 1 && list[0].C && !list[0].R && !rods[0].r) {
@@ -67,19 +75,20 @@ export function induction(sp: InductionSpec, vars: Record<string, number>): LabO
       const a = rods.map((r, i) => r.fixed || r.drive !== undefined ? 0 : friction(i, ext[i] + gravity[i] + F[i]) / r.m);
       return { a, Ir, Ib, U, F, dq: Ib.map((x, k) => list[k].C && !shorted(k, t) ? x : 0), v, ext };
     };
-    { const r0 = rate(st.x, st.v, st.q, 0); st.v = r0.v; st.I = r0.Ir[0]; st.Ir = r0.Ir; st.Ib = r0.Ib; st.U = r0.U; st.a = r0.a; st.F = r0.F; st.emf = Bat(st.x[0], 0, 0) * L * r0.v[0]; }
+    const present = (): void => { const r0 = rate(st.x, st.v, st.q, st.t); st.I = r0.Ir[0]; st.Ir = r0.Ir; st.Ib = r0.Ib; st.U = r0.U; st.a = r0.a; st.F = r0.F; st.emf = Bat(st.x[0], 0, st.t) * L * r0.v[0]; st.Pext = rods.reduce((s, r, k) => s + (r.drive !== undefined ? -r0.F[k] : r0.ext[k]) * r0.v[k], 0); };
+    { const r0 = rate(st.x, st.v, st.q, 0); st.v = r0.v; present(); }
     const hist: St[] = [JSON.parse(JSON.stringify(st))];
     let steady = false;
     const step = Math.max(1, Math.floor(N / 1600));
     for (let i = 1; i <= N; i++) {
       const t = st.t, s1 = rate(st.x, st.v, st.q, t), v2 = st.v.map((v, k) => v + s1.a[k] * h / 2), x2 = st.x.map((x, k) => x + s1.v[k] * h / 2), q2 = st.q.map((q, k) => q + s1.dq[k] * h / 2), s2 = rate(x2, v2, q2, t + h / 2);
       st.x = st.x.map((x, k) => rods[k].fixed ? x : x + s2.v[k] * h); st.v = st.v.map((v, k) => rods[k].fixed ? v : rods[k].drive !== undefined ? s2.v[k] : v + s2.a[k] * h); st.q = st.q.map((q, k) => shortedAt(k, t) ? 0 : q + s2.dq[k] * h); st.t = t + h;
-      st.qp += Math.abs(s2.Ir[0]) * h; const pb = s2.Ib.map((I, k) => I * I * list[k].R); const pr = s2.Ir.map((I, k) => I * I * rods[k].r);
+      st.qp += Math.abs(s2.Ir[0]) * h; st.qr = st.qr.map((q, k) => q + Math.abs(s2.Ir[k]) * h); st.qb = st.qb.map((q, k) => q + Math.abs(s2.Ib[k]) * h); const pb = s2.Ib.map((I, k) => I * I * list[k].R); const pr = s2.Ir.map((I, k) => I * I * rods[k].r);
       st.Qh += (pb.reduce((a, b) => a + b, 0) + pr.reduce((a, b) => a + b, 0)) * h; st.Q = st.Q.map((q, k) => q + pr[k] * h); st.Qb = st.Qb.map((q, k) => q + pb[k] * h);
       st.I = s2.Ir[0]; st.Ir = s2.Ir; st.Ib = s2.Ib; st.U = s2.U; st.emf = Bat(st.x[0], 0, st.t) * L * s2.v[0]; st.a = s2.a; st.F = s2.F;
       const pext = rods.reduce((s, r, k) => s + (r.drive !== undefined ? -s2.F[k] : s2.ext[k]) * s2.v[k], 0); st.Pext = pext; st.W += pext * h;
       if (!steady && i > N * .02 && st.a.every((a) => Math.abs(a) < 1e-3 * Math.max(.1, Math.abs(st.v[0]) / (T / 4))) && st.v.some((v) => Math.abs(v) > 1e-6)) { steady = true; marks.push({ t: st.t, label: '速度稳定' }); }
-      if (i % step === 0) hist.push(JSON.parse(JSON.stringify(st)));
+      if (i % step === 0) { present(); hist.push(JSON.parse(JSON.stringify(st))); }
     }
     function shortedAt(k: number, t: number) { return list[k].C ? shorted(k, t) : false; }
     // 棒走得很远时镜头跟着棒走，导轨上的刻度往后退，看得出在动
@@ -87,7 +96,7 @@ export function induction(sp: InductionSpec, vars: Record<string, number>): LabO
     const frame = (t: number) => {
       const s = { ...blend(hist, t) }, r = rate(s.x, s.v, s.q, t); s.I = r.Ir[0]; s.Ir = r.Ir; s.Ib = r.Ib; s.v = r.v; s.a = r.a; s.F = r.F; s.U = r.U; s.emf = Bat(s.x[0], 0, t) * L * s.v[0];
       const xc = follow ? s.x.reduce((a, b) => a + b, 0) / s.x.length : 0, d: Prim[] = [], vals: Record<string, number> = { I: Math.abs(s.I), emf: Math.abs(s.emf), Is: s.I, emfs: s.emf, Qh: s.Qh, q: s.qp, U: s.U, W: s.W, Pext: s.Pext };
-      list.forEach((b, k) => { const n = k + 1; vals[`I_b${n}`] = Math.abs(s.Ib[k]); vals[`Is_b${n}`] = s.Ib[k]; vals[`Q_b${n}`] = s.Qb[k]; vals[`P_b${n}`] = s.Ib[k] ** 2 * b.R; if (b.C) { vals[`Uc_b${n}`] = s.q[k] / b.C; vals[`q_b${n}`] = s.q[k]; } });
+      list.forEach((b, k) => { const n = k + 1; vals[`I_b${n}`] = Math.abs(s.Ib[k]); vals[`Is_b${n}`] = s.Ib[k]; vals[`Q_b${n}`] = s.Qb[k]; vals[`P_b${n}`] = s.Ib[k] ** 2 * b.R; if (b.C) { vals[`Uc_b${n}`] = s.q[k] / b.C; vals[`q_b${n}`] = s.q[k]; } else vals[`q_b${n}`] = s.qb[k]; });
       regionArt(d, X0, X1, -L / 2, L / 2, t);
       d.push({ k: 'line', p: [[X0, L / 2], [X1, L / 2]], c: ink, w: 3 }, { k: 'line', p: [[X0, -L / 2], [X1, -L / 2]], c: ink, w: 3 });
       if (follow) { const step = L * .5; for (let u = Math.ceil((X0 + xc) / step) * step; u < X1 + xc; u += step) for (const y of [L / 2, -L / 2]) d.push({ k: 'line', p: [[u - xc, y - L * .03], [u - xc, y + L * .03]], c: ink, w: 2 }); }
@@ -98,7 +107,7 @@ export function induction(sp: InductionSpec, vars: Record<string, number>): LabO
         if (Math.abs(s.v[i]) > 1e-6) d.push({ k: 'line', p: [[x, L * .28], [x + Math.sign(s.v[i]) * pad * .6, L * .28]], c: blue, w: 2.5, arrow: true }, { k: 'text', at: [x + Math.sign(s.v[i]) * pad * .65, L * .28], s: `v = ${fixed(s.v[i], 2)} m/s`, c: blue, size: 13, align: s.v[i] > 0 ? 'left' : 'right', dy: 4 });
         if (Math.abs(s.F[i]) > 1e-9) d.push({ k: 'line', p: [[x, -L * .28], [x + Math.sign(s.F[i]) * pad * .5, -L * .28]], c: amber, w: 2.5, arrow: true }, { k: 'text', at: [x + Math.sign(s.F[i]) * pad * .55, -L * .28], s: `F安 = ${fixed(Math.abs(s.F[i]), 2)} N`, c: amber, size: 13, align: s.F[i] > 0 ? 'left' : 'right', dy: 4 });
         if (Math.abs(s.Ir[i]) > 1e-9) { const dirn = s.Ir[i] >= 0 ? -1 : 1; d.push({ k: 'line', p: [[x + pad * .06, -dirn * L * .1], [x + pad * .06, dirn * L * .1]], c: red, w: 2, arrow: true }); }
-        Object.assign(vals, { [`v_${r.id}`]: s.v[i], [`x_${r.id}`]: s.x[i], [`a_${r.id}`]: s.a[i], [`F_${r.id}`]: Math.abs(s.F[i]), [`Q_${r.id}`]: s.Q[i], [`I_${r.id}`]: Math.abs(s.Ir[i]), [`Is_${r.id}`]: s.Ir[i], [`emfs_${r.id}`]: Bat(s.x[i], 0, t) * L * s.v[i] });
+        Object.assign(vals, { [`v_${r.id}`]: s.v[i], [`x_${r.id}`]: s.x[i], [`a_${r.id}`]: s.a[i], [`F_${r.id}`]: Math.abs(s.F[i]), [`Fx_${r.id}`]: s.F[i], [`Q_${r.id}`]: s.Q[i], [`q_${r.id}`]: s.qr[i], [`I_${r.id}`]: Math.abs(s.Ir[i]), [`Is_${r.id}`]: s.Ir[i], [`emfs_${r.id}`]: Bat(s.x[i], 0, t) * L * s.v[i] });
       });
       d.push({ k: 'text', at: [X1, L / 2 * 1.32], s: `I = ${fixed(Math.abs(s.I), 3)} A   E = ${fixed(Math.abs(s.emf), 3)} V`, c: red, size: 14, align: 'right' });
       if (C) vals.Uc = s.q[0] / C;

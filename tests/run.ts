@@ -25,7 +25,7 @@ for (const dir of readdirSync(root).sort()) {
       const mark = a.ok === null ? '○' : a.ok ? '✓' : '✗';
       if (a.ok === false) fail++; else if (a.ok === true) pass++; else unverified++;
       sources[a.source ?? 'unknown'] = (sources[a.source ?? 'unknown'] ?? 0) + 1;
-      console.log(`  ${mark} (${a.id}) ${a.text} = ${a.shown}${a.answer !== undefined ? `　答案 ${nice(a.answer)}` : ''}${a.error ? `　${a.error}` : ''}`);
+      console.log(`  ${mark} (${a.id}) ${a.text} = ${a.shown}${a.answer !== undefined ? `　答案 ${nice(a.answer)}${a.rounded ? '（约数）' : ''}` : ''}${a.error ? `　${a.error}` : ''}`);
       for (const [i, st] of (a.steps ?? []).entries()) {
         const m = st.verdict === 'ok' ? '✓' : st.verdict === 'bad' ? '✗' : '○';
         if (st.verdict === 'bad') fail++; else if (st.verdict === 'ok' && st.source === 'engine') stepsVerified++; else stepsUnverified++;

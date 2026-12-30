@@ -1,0 +1,185 @@
+{
+ "name": "2020 北京",
+ "title": "2020 年高考物理（北京卷）",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光的干涉与色散辨析",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "氢原子能级跃迁",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "5G 与 4G 电磁波的比较",
+   "sec": "振动与波",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体 p-V 图温度比较",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 6,
+   "type": "单选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "简谐横波的传播方向与质点振动",
+   "sec": "振动与波",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "单选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "点电荷的等势面",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "单选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "旋转的带电圆盘与小磁针",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "单选",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想变压器闭合开关的动态分析",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 10,
+   "type": "单选",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "分子力、分子势能与分子动能",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 11,
+   "type": "单选",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "研究摩擦力的变化（选择题）",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 12,
+   "type": "单选",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "温度与电流的关系",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "单选",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三球悬挂碰撞（牛顿摆）",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "旋转篮球的曲线下落",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 15,
+   "type": "实验",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "探究加速度与物体受力、物体质量的关系",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 16,
+   "type": "实验",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "测电源电动势和内阻（电表内阻的误差）",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "计算",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "无人机释放包裹（平抛运动）",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "计算",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "线框、磁场",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 19,
+   "type": "计算",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "径向发射电子的初速度与总动能",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 20,
+   "type": "计算",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "试验列车进站制动",
+   "sec": "力学",
+   "state": "engine"
+  }
+ ]
+}

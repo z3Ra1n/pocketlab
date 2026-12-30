@@ -1,0 +1,134 @@
+{
+ "name": "2023 全国甲理综 物理",
+ "title": "2023 年高考理综（全国甲卷）物理部分",
+ "about": "题号是物理部分的顺序号：第 1 题是理综卷的第 14 题，依此类推。",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "平抛、功和能",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "核反应方程与守恒",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "小车的位移—时间图像",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "匀速圆周运动的向心力与半径关系",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 5,
+   "type": "单选",
+   "folder": "05",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "电子束在非匀强电场中聚焦",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 6,
+   "type": "多选",
+   "folder": "06",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "甲、乙两物体的 F-a 图像",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 7,
+   "type": "多选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "圆形磁场筒内的带电粒子与筒壁碰撞",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "强磁体落过线圈的 I-t 图",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 9,
+   "type": "实验",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "小灯泡伏安特性曲线的测绘与电路选择",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "实验",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "探究平均速度与时间的关系",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "计算",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "弹簧弹小球平抛落地",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "计算",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "U 型导轨上的弹性碰撞与电磁阻尼",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "选考",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体状态变化与热量交换",
+   "sec": "热学",
+   "state": "engine"
+  },
+  {
+   "no": 14,
+   "type": "选考",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三棱镜色散",
+   "sec": "光学",
+   "state": "engine"
+  }
+ ]
+}

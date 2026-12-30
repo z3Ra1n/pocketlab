@@ -189,10 +189,10 @@ test('12 竖直可动管用 board 与恒模相对阻力，碰后加速度及最�
   ];
   const s = solveProblem(p); for (const a of s.asks) assert.equal(a.ok, true, JSON.stringify(a));
 });
-test('13 近似题给数据仍建模，差异照实显示，不修改容差', () => {
+test('13 近似题给数据仍建模：只差不到 1% 时不判错，也不算核验，差多少照实给出', () => {
   const p = problem({ plane: 'horizontal', surfaces: [{ id: '路', kind: 'ground', y: 0 }], bodies: [{ id: 'A', m: 3, on: '路', x: 0, v: 3 }], resistance: [{ on: 'A', magnitude: 6 }], tMax: 3 });
   p.asks = [{ id: '1', text: '题给近似时间 1.49 s', at: { event: 'stop', body: 'A' }, expr: 't', answer: 1.49 }];
-  const s = solveProblem(p); assert.ok(s.sim); near(s.asks[0].value, 1.5); assert.equal(s.asks[0].ok, false);
+  const s = solveProblem(p); assert.ok(s.sim); near(s.asks[0].value, 1.5); assert.equal(s.asks[0].ok, null); assert.equal(s.asks[0].verified, false); near(s.asks[0].close!, .01 / 1.5, 1e-4);
 });
 test('14 中间过程不确定时，两个确定阶段按小问独立模拟，代数部分如实标出', () => {
   const p = problem({ surfaces: [{ id: '传送带', kind: 'ground', y: 0, speed: 5, mu: 0.2 }], bodies: [{ id: 'A', m: 3, on: '传送带', at: 0 }], tMax: 3 });

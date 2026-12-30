@@ -3,12 +3,12 @@ import type { ForceVec, SimResult } from '../engine/sim.ts';
 export const BODY_COLORS = ['#4b5563', '#a0703c', '#2f8f83', '#8c8c3a', '#b0567a', '#6b6b6b'];
 export const MEANING = { velocity: '#1c5fc4', force: '#c9711a', resultant: '#8a4a0c', displacement: '#5a4bb0', target: '#c4372c', verified: '#1f7a57', ink: '#1a262a', ink2: '#38474a', paper: '#f6f2e8' };
 export const MIN_FONT = 13;
-export const chartHeight = (ratio: number, total: number) => ratio > 3.2 ? Math.min(320, Math.max(200, total * .4)) : 160;
+export const chartHeight = (ratio: number, total: number) => ratio > 3.2 ? Math.min(230, Math.max(160, total * .3)) : 150;
 export const arrowScale = (width: number) => Math.min(1, Math.max(.55, width / 900));
 export const flatIconRadius = (height: number) => Math.min(28, Math.max(19, height * .13));
 export const readableFont = (font: string) => font.replace(/([\d.]+)px/, (_, size) => `${Math.max(MIN_FONT, +size)}px`);
 export function forceSymbol(n: string) {
-  return ({ 重力: 'mg', 支持力: 'N', 滑动摩擦力: 'f', 静摩擦力: 'f', 摩擦力: 'f', 弹力: 'F弹', 绳的拉力: 'T', 外力: 'F', 电场力: 'qE', 洛伦兹力: 'qvB', 库仑力: 'F库', 万有引力: 'F引', 管壁弹力: 'N', 杆的弹力: 'F杆' } as Record<string, string>)[n] ?? (/摩擦/.test(n) ? 'f' : /压力/.test(n) ? 'N' : n);
+  return ({ 重力: 'mg', 重力分力: 'G₁', 支持力: 'N', 滑动摩擦力: 'f', 静摩擦力: 'f', 摩擦力: 'f', 弹力: 'F弹', 绳的拉力: 'T', 外力: 'F', 电场力: 'qE', 洛伦兹力: 'qvB', 库仑力: 'F库', 万有引力: 'F引', 管壁弹力: 'N', 杆的弹力: 'F杆' } as Record<string, string>)[n] ?? (/摩擦/.test(n) ? 'f' : /压力/.test(n) ? 'N' : n);
 }
 /** 力的箭头比例尺：取这一问里最大的力；skip 的物体（例如用大质量代替“固定”的东西）不参与，免得别的箭头都被压成示意长度 */
 export function forceMax(sim: SimResult, w0: number, w1: number, skip: (id: string) => boolean = () => false) {

@@ -1,0 +1,130 @@
+{
+ "name": "2023 全国乙理综 物理",
+ "title": "2023 年高考理综（全国乙卷）物理部分",
+ "about": "题号是物理部分的顺序号：第 1 题是理综卷的第 14 题，依此类推。",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 1,
+   "type": "单选",
+   "folder": "01",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "竖直上抛的排球",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 2,
+   "type": "单选",
+   "folder": "02",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "曲线运动的合力方向",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 3,
+   "type": "单选",
+   "folder": "03",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "伽马射线暴的质量亏损",
+   "sec": "原子物理",
+   "state": "partial"
+  },
+  {
+   "no": 4,
+   "type": "单选",
+   "folder": "04",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "强磁体落过玻璃管与铝管的电流脉冲",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 5,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 6,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 7,
+   "type": "多选",
+   "folder": "07",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "黑箱接线柱的电路接法判断",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 8,
+   "type": "多选",
+   "folder": "08",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "物块滑离木板时的动能判断",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 9,
+   "type": "实验",
+   "folder": "09",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "验证力的平行四边形定则",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 10,
+   "type": "实验",
+   "folder": "10",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "测金属丝的电阻率",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 11,
+   "type": "计算",
+   "folder": "11",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "等边三角形顶点的三个点电荷",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 12,
+   "type": "计算",
+   "folder": "12",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "竖直管内小球与圆盘多次弹性碰撞",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 13,
+   "type": "选考",
+   "folder": "13",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想气体内能与水银柱封闭气体",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 14,
+   "type": "选考",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "简谐横波",
+   "sec": "振动与波",
+   "state": "engine"
+  }
+ ]
+}

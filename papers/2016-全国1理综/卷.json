@@ -1,0 +1,131 @@
+{
+ "name": "2016 全国1理综",
+ "title": "2016 年高考理综（全国1卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "抽出电容器中的云母介质",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 16,
+   "type": "单选",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想变压器匝数比",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "同步卫星通信",
+   "sec": "万有引力与航天",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "多选",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "恒力与运动",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 19,
+   "type": "多选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "滑轮与静摩擦力",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 20,
+   "type": "多选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "匀强电场中负电荷油滴的对称轨迹",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 21,
+   "type": "实验",
+   "folder": "21",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "打点纸带与电源频率",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "热敏电阻报警系统",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "计算",
+   "folder": "23",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面上的双棒与电磁感应",
+   "sec": "电磁感应",
+   "state": "engine"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜轨弹簧与圆弧抛体",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 33,
+   "type": "选考",
+   "folder": "33",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "热力学与上升气泡",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 34,
+   "type": "选考",
+   "folder": "34",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "水波与光的折射",
+   "sec": "振动与波",
+   "state": "partial"
+  },
+  {
+   "no": 35,
+   "type": "选考",
+   "folder": "35",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光电效应与喷泉",
+   "sec": "原子物理",
+   "state": "partial"
+  }
+ ]
+}

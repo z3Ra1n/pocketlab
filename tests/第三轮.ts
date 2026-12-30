@@ -13,12 +13,12 @@ const flat = (): SceneSpec => ({ surfaces: [{ id: '地', kind: 'ground', y: 0 }]
 const problem = (scene = flat()): Problem => ({ spec: 'v1', constants: { g: 10 }, scene, asks: [{ id: '1', text: '末速', expr: 'v(车)', answer: 3 }] });
 function test(name: string, fn: () => void) { fn(); passed++; console.log(`✓ ${name}`); }
 
-test('1 只有 answer 的公式、数值和不等式均允许，只计仅代数', () => {
+test('1 只有 answer 的公式、数值和不等式均允许，只计“AI 给出”：什么都没算，不能算代数核对', () => {
   for (const answer of ['sqrt(13)', 7, 'u>0']) {
     const p = problem(); p.asks = [{ id: '1', text: '保留推导', answer }];
     assert.deepEqual(validate(p), []); const s = solveProblem(p);
-    assert.equal(s.asks[0].shown, String(answer)); assert.equal(s.asks[0].ok, null); assert.equal(s.asks[0].source, 'algebra');
-    assert.equal(s.label, '仅代数，未模拟验证'); assert.deepEqual(verificationCounts(s.asks), { ...verificationCounts([]), algebra: 1 });
+    assert.equal(s.asks[0].shown, String(answer)); assert.equal(s.asks[0].ok, null); assert.equal(s.asks[0].source, 'ai');
+    assert.equal(s.label, 'AI 给出，未核验'); assert.deepEqual(verificationCounts(s.asks), { ...verificationCounts([]), ai: 1 });
   }
 });
 test('1 两组混合问题与步骤如实分开统计；未写 expr 不会自动复制 answer', () => {
@@ -26,7 +26,7 @@ test('1 两组混合问题与步骤如实分开统计；未写 expr 不会自动
   p.asks.push({ id: '2', text: '代数结论', answer: 'u^2/2' });
   p.solution = { '2': [{ say: '推导保留', tex: 'E=u^2/2' }, { say: '另核对初速', check: { at: { event: 'start' }, expr: 'v(车)', value: 'u' } }] };
   const s = solveProblem(p); assert.equal(s.label, '部分核验');
-  for (const r of s.samples!) { assert.equal(verificationCounts(r.asks).engine, 1); assert.equal(verificationCounts(r.asks).algebra, 1); assert.equal(r.asks[1].steps![1].verdict, 'ok'); }
+  for (const r of s.samples!) { assert.equal(verificationCounts(r.asks).engine, 1); assert.equal(verificationCounts(r.asks).ai, 1); assert.equal(r.asks[1].steps![1].verdict, 'ok'); }
   p.asks[1].expr = ''; assert.ok(validate(p).some((x) => x.includes('省略 expr')));
   delete p.asks[1].expr; delete p.asks[1].answer; assert.ok(validate(p).some((x) => x.includes('保留 answer')));
 });
@@ -75,7 +75,7 @@ test('3 反解失败给出条件、残差或事件及改法，不返回伪解', 
   const p = problem(); p.unknowns = { u: { range: [2, 4] } }; p.scene.bodies[0].v = 'u';
   p.conditions = [{ at: { event: 'pass', body: '车', to: 'P' }, eq: 'v(车)-5' }]; p.scene.surfaces[0].marks = { P: 30 };
   assert.throws(() => solveProblem(p), /条件1.*所用事件未发生.*tMax/);
-  p.conditions = [{ at: { event: 'end' }, eq: 'v(车)-8' }]; assert.throws(() => solveProblem(p), /残差.*range 要覆盖真实解/);
+  p.conditions = [{ at: { event: 'end' }, eq: 'v(车)^2+9' }]; assert.throws(() => solveProblem(p), /残差.*range 要覆盖真实解/);
 });
 
 test('4 第 n 次挡板事件后才结束，竖直长板最高点是速度过零', () => {

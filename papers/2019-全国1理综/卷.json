@@ -1,0 +1,129 @@
+{
+ "name": "2019 全国1理综",
+ "title": "2019 年高考理综（全国1卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "氢原子能级与可见光",
+   "sec": "原子物理",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "单选",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "匀强电场中的两个带电小球",
+   "sec": "电场与磁场",
+   "state": "partial"
+  },
+  {
+   "no": 16,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三角形线框的安培力",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "单选",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "起跳的时间比",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 19,
+   "type": "多选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面与缓慢拉动的悬挂物",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 20,
+   "type": "多选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "变化磁场中的圆环",
+   "sec": "电磁感应",
+   "state": "partial"
+  },
+  {
+   "no": 21,
+   "type": "",
+   "folder": null,
+   "topic": "",
+   "reason": "还没有做成动画"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "实验：研究匀变速直线运动",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "实验",
+   "folder": "23",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "微安表改装电流表与校准",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "三角形磁场中的带电粒子",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 25,
+   "type": "计算",
+   "folder": "25",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面与弹性碰撞",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 33,
+   "type": "选考",
+   "folder": "33",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "气体、功和能",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 34,
+   "type": "选考",
+   "folder": "34",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "简谐波与光的折射",
+   "sec": "振动与波",
+   "state": "engine"
+  }
+ ]
+}

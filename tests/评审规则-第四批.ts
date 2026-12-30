@@ -8,13 +8,14 @@ import { sampleAt } from '../player/timeline.ts';
 import { fitFrame, COLORS } from '../player/geometry.ts';
 import { chartHeight, forceGlyphs, forceMax, readableFont, toolbarCaption, MEANING, BODY_COLORS } from '../player/visual-rules.ts';
 import { placeLabel, overlaps } from '../player/label-layout.ts';
+import { theme } from '../player/theme.ts';
 let count = 0;
 const test = (name: string, fn: () => void) => { fn(); count++; console.log(`通过 ${name}`); };
 const read = (id: string): Problem => JSON.parse(readFileSync(new URL(`../problems/${id}/standard.json`,import.meta.url),'utf8'));
 const board = read('00-板块示例'), solved = solveProblem(board,1/30), sim = solved.sim!;
-test('扁场景图像高度占40%，限制200至320；普通场景160', () => {
-  assert.equal(chartHeight(4,700),280); assert.equal(chartHeight(4,400),200); assert.equal(chartHeight(4,900),320);
-  assert.equal(chartHeight(3.2,700),160); assert.equal(chartHeight(1,700),160);
+test('扁场景图像高度占30%，限制160至230；普通场景150', () => {
+  assert.equal(chartHeight(4,700),210); assert.equal(chartHeight(4,400),160); assert.equal(chartHeight(4,900),230);
+  assert.equal(chartHeight(3.2,700),150); assert.equal(chartHeight(1,700),150);
 });
 test('按真实世界几何判断板块为扁场景，不依赖画布像素', () => {
   const c = fitFrame(sim,0,solved.asks[2].t!).content;
@@ -86,7 +87,7 @@ test('真实二维绘制冒烟：长木板截断、实验舱力图、气缸/光�
     for (const id of ['00-板块示例','真题-2026卷13-实验舱','真题-2024卷13-差压阀','真题-2025卷13-盖玻片','真题-2025陕晋宁青6-线框']) {
       const solved=solveProblem(read(id),1/30), sim=solved.asks[0].sim??solved.sim!, stage=new Scene2D({prepend:noop,getBoundingClientRect:()=>({width:930,height:400})});
       stage.prepare(sim,0,Math.max(1,solved.asks[0].t??sim.end.t));stage.update(sampleAt(sim,.2));stage.setOverlay({forces:[],spans:[],from:0});stage.toggle('force',id.includes('实验舱'));stage.render(0);
-      assert.ok(stage.qa.texts.length>0,id); assert.ok(stage.qa.texts.every((t:any)=>t.h>=13&&t.outlineWidth===2&&t.outline===MEANING.paper),id);
+      assert.ok(stage.qa.texts.length>0,id); assert.ok(stage.qa.texts.every((t:any)=>(t.h>=13||t.h>=11&&t.s.length<=2)&&t.outlineWidth===2&&t.outline===theme.bg),id);   // 一两个字的角标故意小一号
       if (sim.board) assert.ok(stage.qa.texts.every((t:any)=>t.color===MEANING.ink),id);
       if (id.includes('实验舱')) { const arrows=stage.qa.forceArrows, F=arrows.find((a:any)=>a.label.startsWith('F =')),mg=arrows.find((a:any)=>a.label.startsWith('mg ='));assert.ok(mg.schematic ? mg.label.includes('长度为示意') && F.length>mg.length : F.length/mg.length===6, `F ${F.length} mg ${mg.length}`); }   // 反馈修订：伸不出物体的短箭头拉长并标示意
       if (id==='00-板块示例') assert.ok(stage.qa.texts.some((t:any)=>t.s.includes('全长 100 m')));

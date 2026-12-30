@@ -1,0 +1,142 @@
+{
+ "name": "2015 全国1理综",
+ "title": "2015 年高考理综（全国1卷）物理部分",
+ "source": "批量收录",
+ "questions": [
+  {
+   "no": 14,
+   "type": "单选",
+   "folder": "14",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带电粒子从较强磁场进入较弱磁场",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 15,
+   "type": "单选",
+   "folder": "15",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "匀强电场中的等势线",
+   "sec": "电场与磁场",
+   "state": "engine"
+  },
+  {
+   "no": 16,
+   "type": "单选",
+   "folder": "16",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "理想变压器与等值电阻",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 17,
+   "type": "单选",
+   "folder": "17",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "带摩擦的半圆形轨道",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 18,
+   "type": "单选",
+   "folder": "18",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "乒乓球发射机的速度范围",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 19,
+   "type": "多选",
+   "folder": "19",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "阿拉果圆盘实验",
+   "sec": "实验",
+   "state": "partial"
+  },
+  {
+   "no": 20,
+   "type": "多选",
+   "folder": "20",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "斜面 v-t 图能求出哪些量",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 21,
+   "type": "多选",
+   "folder": "21",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "嫦娥三号落月",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 22,
+   "type": "实验",
+   "folder": "22",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "凹形桥测小车过最低点的速度",
+   "sec": "力学",
+   "state": "partial"
+  },
+  {
+   "no": 23,
+   "type": "实验",
+   "folder": "23",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "改装和校准毫安表",
+   "sec": "电路与交流",
+   "state": "engine"
+  },
+  {
+   "no": 24,
+   "type": "计算",
+   "folder": "24",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "磁场中弹簧悬挂的金属棒",
+   "sec": "电路与交流",
+   "state": "partial"
+  },
+  {
+   "no": 25,
+   "type": "计算",
+   "folder": "25",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "长木板撞墙，滑块在木板上相对滑动",
+   "sec": "力学",
+   "state": "engine"
+  },
+  {
+   "no": 33,
+   "type": "选考",
+   "folder": "33",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "选修3-3 晶体判断与双活塞气体降温",
+   "sec": "热学",
+   "state": "partial"
+  },
+  {
+   "no": 34,
+   "type": "选考",
+   "folder": "34",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "双缝干涉与相向传播的两列简谐横波",
+   "sec": "光学",
+   "state": "partial"
+  },
+  {
+   "no": 35,
+   "type": "选考",
+   "folder": "35",
+   "from": "AI 按提示词做，质检通过",
+   "topic": "光电效应图线求 h 与逸出功、三物块弹性碰撞条件",
+   "sec": "原子物理",
+   "state": "engine"
+  }
+ ]
+}

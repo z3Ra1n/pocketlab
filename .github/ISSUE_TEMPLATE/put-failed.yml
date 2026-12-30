@@ -1,0 +1,20 @@
+name: 放自己的题没成功
+description: AI 的回复粘贴后有错、自动生成失败、画面和题意不一样
+body:
+  - type: input
+    id: model
+    attributes:
+      label: 用的哪个 AI
+      placeholder: DeepSeek 网页版 / 豆包 / 自己的 API（模型名）
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes:
+      label: 题目和答案
+      description: 贴文字或截图。不要贴 API key。
+    validations: { required: true }
+  - type: textarea
+    id: reply
+    attributes:
+      label: AI 的回复，和页面上的提示
+      description: 有整段回复的话最好整段贴上，能直接重现。
