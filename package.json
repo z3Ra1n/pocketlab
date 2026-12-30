@@ -1,7 +1,7 @@
 {
-  "name": "nanti-dongqilai",
+  "name": "pocketlab",
   "version": "0.1.0",
-  "description": "难题动起来：把高考物理压轴题交给 AI 建模成 JSON，本地物理引擎独立模拟、核对答案，按小问播放动画",
+  "description": "口袋实验室：把高考物理压轴题交给 AI 建模成 JSON，本地物理引擎独立模拟、核对答案，按小问播放动画",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -26,10 +26,10 @@
   "devDependencies": {
     "vite": "^8.3.5"
   },
-  "homepage": "https://z3ra1n.github.io/nanti-dongqilai/",
+  "homepage": "https://z3ra1n.github.io/pocketlab/",
   "license": "CC-BY-NC-SA-4.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/z3Ra1n/nanti-dongqilai"
+    "url": "https://github.com/z3Ra1n/pocketlab"
   }
 }

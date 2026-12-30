@@ -2,7 +2,7 @@
 
 /** 由本机服务打开的（server/main.mjs 和开发模式会在 <html> 上写 data-local）：能自动生成、能读“我的题目”文件夹。没有这个标记就是在线版：纯静态网页，没有 /api */
 export const LOCAL = document.documentElement.hasAttribute('data-local');
-export const REPO = 'https://github.com/z3Ra1n/nanti-dongqilai';
+export const REPO = 'https://github.com/z3Ra1n/pocketlab';
 /** 不用 GitHub 账号也能填的反馈表（问卷、群邀请的地址）。有了就填在这里，反馈窗口会多一个入口；空着就不显示 */
 export const FORM = '';
 

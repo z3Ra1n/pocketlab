@@ -30,7 +30,7 @@ export const sharePlugin = (site = process.env.SITE_URL) => {
     name: 'nanti-share', apply: 'build',
     transformIndexHtml(html, ctx) {
       const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '', about = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '', page = ctx.path.endsWith('/index.html') ? '' : ctx.path.split('/').pop();
-      const tags = [['og:type', 'website'], ['og:site_name', '难题动起来'], ['og:locale', 'zh_CN'], ['og:title', title], ['og:description', about]];
+      const tags = [['og:type', 'website'], ['og:site_name', '口袋实验室'], ['og:locale', 'zh_CN'], ['og:title', title], ['og:description', about]];
       if (home) tags.push(['og:url', new URL(page, home).href], ['og:image', new URL('share.jpg', home).href], ['og:image:width', 1200], ['og:image:height', 630], ['og:image:alt', '题目在左、按小问播放的动画在右']);
       return html.replace('</head>', `${tags.map(([k, v]) => `<meta property="${k}" content="${attr(v)}">`).join('\n')}\n<meta name="twitter:card" content="${home ? 'summary_large_image' : 'summary'}">\n${home && !page ? `<link rel="canonical" href="${attr(home.href)}">\n` : ''}</head>`);
     },
@@ -42,7 +42,7 @@ const notFound = (base) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>没有这个页面 · 难题动起来</title>
+<title>没有这个页面 · 口袋实验室</title>
 <style>
 :root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;background:#f1efea;color:#1f2326;font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 h1{margin:0;font-size:24px;font-weight:600}p{margin:0;max-width:30em}a{color:inherit;text-underline-offset:3px}a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}

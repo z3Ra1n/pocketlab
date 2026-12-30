@@ -1,4 +1,4 @@
-// 难题动起来：本地服务。静态页面（dist/）+ 生成任务队列 + AI 接口设置。只监听本机 127.0.0.1，不对外。
+// 口袋实验室：本地服务。静态页面（dist/）+ 生成任务队列 + AI 接口设置。只监听本机 127.0.0.1，不对外。
 //   npm start      → http://localhost:5180
 // 环境变量：PORT（默认 5180）、NANTI_CONCURRENCY（同时生成几道，默认 1）、NANTI_ROUNDS、NANTI_DATA；AI 接口见 server/settings.mjs。
 import { createServer } from 'node:http';
@@ -207,5 +207,5 @@ createServer(async (req, res) => {
     const body = await page(file, ext); res.writeHead(200, headers); res.end(body);
   } catch { if (!res.headersSent) { res.writeHead(404); res.end('not found'); } else res.destroy(); }
 }).on('error', (e) => {
-  console.error(e.code === 'EADDRINUSE' ? `\n  ${PORT} 端口已经被占用。可能“难题动起来”已经开着：http://localhost:${PORT}/ ；要另开一份就换个端口：PORT=${PORT + 1} npm start\n` : `\n  服务没有启动：${e.message}\n`); process.exit(1);
-}).listen(PORT, '127.0.0.1', () => { const s = getSettings(); console.log(`\n  难题动起来已启动：http://localhost:${PORT}/\n  ${ready(s) ? `生成用的模型：${s.model}（${s.baseUrl}）` : '还没有设置 AI 接口：打开网页，点右上角“设置”填好即可'}\n  按 Ctrl+C 停止\n`); pump(); });
+  console.error(e.code === 'EADDRINUSE' ? `\n  ${PORT} 端口已经被占用。可能“口袋实验室”已经开着：http://localhost:${PORT}/ ；要另开一份就换个端口：PORT=${PORT + 1} npm start\n` : `\n  服务没有启动：${e.message}\n`); process.exit(1);
+}).listen(PORT, '127.0.0.1', () => { const s = getSettings(); console.log(`\n  口袋实验室已启动：http://localhost:${PORT}/\n  ${ready(s) ? `生成用的模型：${s.model}（${s.baseUrl}）` : '还没有设置 AI 接口：打开网页，点右上角“设置”填好即可'}\n  按 Ctrl+C 停止\n`); pump(); });

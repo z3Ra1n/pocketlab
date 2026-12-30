@@ -1,4 +1,4 @@
-/* 难题动起来：左边是讲解（题目、小问、一步一步），右边是会动的题图。
+/* 口袋实验室：左边是讲解（题目、小问、一步一步），右边是会动的题图。
    浅色纸面，一个强调色（印章红）；蓝=速度，橙=力。参考 PhET（演示区和控件分开、控件少而短）和 Brilliant（一次一步、进度清楚、一个主按钮）。 */
 :root {
   /* 纸面：偏暖的灰白纸、深墨字；强调色只有赤陶（所求、当前）和青（速度、已核验），和暗夜同一套语义 */
@@ -464,7 +464,6 @@ button.speed { padding:7px 12px; min-width:40px; }
 :root[data-theme=night] .qbtn.on .st.ok { background:transparent; color:var(--green); }
 :root[data-theme=night] .qbtn.on .st.bad { background:transparent; color:var(--red); }
 :root[data-theme=night] .qbtn.on .st.ai { background:transparent; color:var(--soft); }
-:root[data-theme=night] .mark { background:var(--ink); }
 :root[data-theme=night] .katex, :root[data-theme=night] .stem { color:var(--ink); }
 
 /* ---------- 每一问的结论框（借讲义卡的黄色公式框） ---------- */
@@ -697,7 +696,7 @@ a.primary { text-decoration:none; }
   .sw-cats { display:flex; gap:2px; overflow-x:auto; overflow-y:hidden; padding:8px; border-right:0; border-bottom:1px solid var(--line); } .sw-cats button { flex:none; width:auto; } .sw-cats button.gap { margin:0 0 0 13px; } .sw-cats button.gap::before { left:-7px; right:auto; top:9px; width:1px; height:16px; }
 }
 /* 品牌标：和首页同一个（斜面上一个小球） */
-.mark { position:relative; display:inline-block; flex:none; width:24px; height:24px; border-radius:7px; background:var(--ink); } .mark::after { content:""; position:absolute; left:5.5px; top:13px; width:13px; height:2px; background:var(--bg); transform:rotate(-28deg); } .mark::before { content:""; position:absolute; left:12px; top:6.5px; width:5.5px; height:5.5px; border-radius:50%; background:var(--red); }
+.mark { display:inline-block; flex:none; width:28px; height:28px; background:url(./logo.svg) center/contain no-repeat; }
 /* 跨页：首页的缩略图放大成播放器的画面，其余淡入淡出 */
 @view-transition { navigation:auto; }
 .stage { view-transition-name:shot; }

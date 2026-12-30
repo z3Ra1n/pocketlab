@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <script>/* 播放器以前在这个地址：旧链接（?lib=…、?job=… 等）转到 play.html */if (/[?&](lib|job|mine|local|paste|qa|thumb)\b/.test(location.search)) location.replace('play.html' + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>难题动起来</title>
+<title>口袋实验室 · 高考物理压轴题，一问一问放给你看</title>
 <meta name="description" content="把高中物理压轴题一问一问放出来看。物理引擎按题目条件独立算一遍，再和标准答案核对；算不了的，直接标明。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect width='22' height='22' rx='6' fill='%231f2326'/%3E%3Crect x='5' y='12' width='12' height='2' fill='%23f5f4f0' transform='rotate(-28 11 13)'/%3E%3Ccircle cx='13.5' cy='8.5' r='2.5' fill='%23e06a50'/%3E%3C/svg%3E" />
+<link rel="icon" href="./logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" id="webfont" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" media="print">
 <script>{ const f = document.getElementById('webfont'), on = () => { f.media = 'all'; }; if (f.sheet) on(); else f.onload = on; }</script>
 <script>try { var t = localStorage.getItem('nanti-theme'); if (t === 'night') document.documentElement.dataset.theme = 'night'; } catch (e) {}</script>
 </head>
 <body>
 <nav class="nav" id="nav">
-  <a class="logo" href="#/"><i></i>难题动起来</a>
+  <a class="logo" href="#/"><i></i>口袋实验室</a>
   <a class="nl" href="#/library">题库</a>
   <a class="nl" href="#/put">放题</a>
   <a class="nl" href="#/mine">我的题目</a>
   <span class="grow"></span>
   <button class="theme" id="themeBtn"></button>
   <a class="nl only-local" href="#/settings" id="setLink">设置</a>
-  <a class="nl" href="https://github.com/z3Ra1n/nanti-dongqilai" target="_blank" rel="noopener">GitHub</a>
+  <a class="nl" href="https://github.com/z3Ra1n/pocketlab" target="_blank" rel="noopener">GitHub</a>
   <i class="nav-ind" id="navInd" aria-hidden="true"></i>
 </nav>
 
@@ -72,7 +73,7 @@
       <div class="bento" id="examples"></div>
     </div>
 
-    <div class="foot"><div class="foot-brand"><b>难题动起来</b><span>把高中物理压轴题一问一问放出来看 · 源码公开，非商用免费（CC BY-NC-SA 4.0）</span></div><span class="links"><a href="#/library">题库</a><a href="#/put">放题</a><a href="https://github.com/z3Ra1n/nanti-dongqilai" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/z3Ra1n/nanti-dongqilai/issues" target="_blank" rel="noopener">意见反馈</a></span></div>
+    <div class="foot"><div class="foot-brand"><b>口袋实验室</b><span>把高中物理压轴题一问一问放出来看 · 源码公开，非商用免费（CC BY-NC-SA 4.0）</span></div><span class="links"><a href="#/library">题库</a><a href="#/put">放题</a><a href="https://github.com/z3Ra1n/pocketlab" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/z3Ra1n/pocketlab/issues" target="_blank" rel="noopener">意见反馈</a></span></div>
   </div>
 </section>
 
@@ -164,7 +165,7 @@
     <ol class="how only-api"><li><b>AI 建模</b>按你设置的接口</li><li><b>引擎逐问核对</b>和官方答案比</li><li><b>没对上自动改</b>最多 3 次</li><li><b>“我的题目”里播放</b>一般 2～5 分钟，可以先离开</li></ol>
     <ol class="how only-copy"><li><b>复制提示词</b>会带上你填的文字</li><li><b>发给任意聊天 AI</b>有截图就一起附上，推荐开“深度思考”</li><li><b>把整段回复贴回来</b>引擎逐问核验，没对上给一段修改提示</li></ol>
     <ol class="how only-agent"><li><b>用工具打开项目文件夹</b>Codex、Claude Code、Trae、Cursor 都行，网页这边保持 <code>npm start</code> 开着</li><li><b>复制这段话发给它</b>有截图就一起附上，它会按 <code>AGENTS.md</code> 写模型、跑检查、改到通过</li><li><b>在<a href="#/mine">“我的题目”</a>里看</b>标着检查了几次、用了多久；token 用量看工具自己的显示</li></ol>
-    <p class="put-more only-web">想填自己的 API key 一键生成，或者让 Claude Code、Codex 这类工具来做？<a href="https://github.com/z3Ra1n/nanti-dongqilai#安装" target="_blank" rel="noopener">装到自己电脑上</a>，免费。</p>
+    <p class="put-more only-web">想填自己的 API key 一键生成，或者让 Claude Code、Codex 这类工具来做？<a href="https://github.com/z3Ra1n/pocketlab#安装" target="_blank" rel="noopener">装到自己电脑上</a>，免费。</p>
   </div>
 </section>
 

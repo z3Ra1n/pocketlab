@@ -181,7 +181,7 @@ async function arrive(s: Solved, opts: RunOpts) {
 // ---------- 考卷 ----------
 function showPaper(name: string) {
   const title = P.title ?? name;
-  document.title = `${title} · 难题动起来`;
+  document.title = `${title} · 口袋实验室`;
   $('source').textContent = title;
   const stem = (P.stem ?? '').trim().replace(P.asks.some((q) => q.option) ? /下列说法正确的是[：:]?/g : /$^/, '请判断下列说法：');   // 小问单独列在下面
   $('stem').innerHTML = stem ? stem.split(/\n+/).map((p) => `<p>${rich(p)}</p>`).join('') : '<p class="muted">这份回复没有写题目原文，下面是 AI 提取的条件。</p>';

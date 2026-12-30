@@ -1,15 +1,17 @@
 <div align="center">
 
-# 难题动起来
+<img src="player/logo.svg" width="96" alt="口袋实验室的标志：信封里插着一张画着斜坡和小球的卡片，还有一朵雏菊">
+
+# 口袋实验室
 
 **把高中物理压轴题，一问一问放给你看。AI 建模，物理引擎独立计算、核对答案。**
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](LICENSE)
 ![Node 22.18+](https://img.shields.io/badge/Node.js-22.18%2B-green.svg)
 ![题库 915 道](https://img.shields.io/badge/题库-915%20道-c4372c.svg)
-[![测试](https://github.com/z3Ra1n/nanti-dongqilai/actions/workflows/ci.yml/badge.svg)](https://github.com/z3Ra1n/nanti-dongqilai/actions/workflows/ci.yml)
+[![测试](https://github.com/z3Ra1n/pocketlab/actions/workflows/ci.yml/badge.svg)](https://github.com/z3Ra1n/pocketlab/actions/workflows/ci.yml)
 
-**[打开在线版，直接看题 →](https://z3ra1n.github.io/nanti-dongqilai/)**　不用安装、不用注册　·　[装到自己电脑上](#安装)
+**[打开在线版，直接看题 →](https://z3ra1n.github.io/pocketlab/)**　不用安装、不用注册　·　[装到自己电脑上](#安装)
 
 ![演示](docs/demo.gif)
 
@@ -34,7 +36,7 @@
 
 ## 两种用法
 
-| | [在线版](https://z3ra1n.github.io/nanti-dongqilai/) | 装在自己电脑上 |
+| | [在线版](https://z3ra1n.github.io/pocketlab/) | 装在自己电脑上 |
 |---|---|---|
 | 看题库、放动画、改条件重算 | ✅ | ✅ |
 | 放自己的题：复制提示词，发给常用的聊天 AI，再把回复粘贴回来 | ✅ | ✅ |
@@ -48,7 +50,7 @@
 
 如果你在用 Claude Code、Codex、Trae、Cursor 这类 AI 编程工具，直接对它说：
 
-> 帮我把 https://github.com/z3Ra1n/nanti-dongqilai 下载下来并启动
+> 帮我把 https://github.com/z3Ra1n/pocketlab 下载下来并启动
 
 它会按仓库里的 [AGENTS.md](AGENTS.md) 装好依赖、启动服务、打开网页。
 
@@ -66,8 +68,8 @@
 ### 方法三：命令行
 
 ```bash
-git clone https://github.com/z3Ra1n/nanti-dongqilai.git
-cd nanti-dongqilai
+git clone https://github.com/z3Ra1n/pocketlab.git
+cd pocketlab
 npm start
 ```
 
@@ -105,9 +107,9 @@ npm start
 
 **要花钱吗？** 看题库、复制提示词用免费聊天 AI 都不花钱。方式 A 用你自己的 API 额度，方式 C 用你在 AI 编程工具里的额度。
 
-**能给学生用吗？** 直接把[在线版](https://z3ra1n.github.io/nanti-dongqilai/)的链接发给他们就行，每道题都有自己的网址。想放到自己的网站上：`npm run build` 生成的 `dist/` 是纯静态网页，任何静态托管都能放（没有自动生成，那需要本地服务和 API key）。注意许可要求：不能用于商业用途。
+**能给学生用吗？** 直接把[在线版](https://z3ra1n.github.io/pocketlab/)的链接发给他们就行，每道题都有自己的网址。想放到自己的网站上：`npm run build` 生成的 `dist/` 是纯静态网页，任何静态托管都能放（没有自动生成，那需要本地服务和 API key）。注意许可要求：不能用于商业用途。
 
-**生成失败怎么办？** 换一张更清楚的截图、补全官方答案、换更强的模型再试。也欢迎把题目和 AI 的回复发到 [Issues](https://github.com/z3Ra1n/nanti-dongqilai/issues)，能重现的问题会改进到引擎和提示词里。
+**生成失败怎么办？** 换一张更清楚的截图、补全官方答案、换更强的模型再试。也欢迎把题目和 AI 的回复发到 [Issues](https://github.com/z3Ra1n/pocketlab/issues)，能重现的问题会改进到引擎和提示词里。
 
 **题库里哪道题有错怎么办？** 播放器左栏的“反馈”会自动填好是哪道题、哪一问，写一句哪里不对就能发出来。
 
@@ -174,7 +176,7 @@ AGENTS.md   给 AI 编程智能体的工作流程和红线
 
 ## 参与
 
-欢迎提 [Issue](https://github.com/z3Ra1n/nanti-dongqilai/issues)：哪道题生成失败、画面不对、哪个模型效果好，都很有用。觉得有帮助的话，点个 Star ⭐ 让更多老师和同学看到。
+欢迎提 [Issue](https://github.com/z3Ra1n/pocketlab/issues)：哪道题生成失败、画面不对、哪个模型效果好，都很有用。觉得有帮助的话，点个 Star ⭐ 让更多老师和同学看到。
 
 ## 许可
 

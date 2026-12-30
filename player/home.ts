@@ -422,9 +422,9 @@ async function showJob(id?: string) {
   $('jMeta').textContent = `${j.title ? `${j.title} · ` : ''}${j.topic}`;
   if (j.hasImage) { const im = $<HTMLImageElement>('jImg'); if (!im.src.includes(id)) im.src = `api/jobs/${id}/image`; im.hidden = false; $('jImgBox').hidden = false; } else $('jImgBox').hidden = true;
   $('jResult').innerHTML = !finished ? '' : j.state === 'failed'
-    ? `<div class="result">${esc(j.error ?? '没有生成出可用的结果')}。可以换一张更清楚的截图、补上答案、换更强的模型再试，或者到 <a href="https://github.com/z3Ra1n/nanti-dongqilai/issues" target="_blank" rel="noopener" style="color:var(--brand)">GitHub</a> 告诉我们。</div><div class="actions"><a class="btn red" href="#/put" style="text-decoration:none">再放一次</a></div>`
+    ? `<div class="result">${esc(j.error ?? '没有生成出可用的结果')}。可以换一张更清楚的截图、补上答案、换更强的模型再试，或者到 <a href="https://github.com/z3Ra1n/pocketlab/issues" target="_blank" rel="noopener" style="color:var(--brand)">GitHub</a> 告诉我们。</div><div class="actions"><a class="btn red" href="#/put" style="text-decoration:none">再放一次</a></div>`
     : `<div class="result">${j.state === 'done' ? `引擎检查通过（${esc(j.label ?? '')}）。` : `自动修改了 ${j.round} 次，还有小问没和答案对上，讲解和能动的部分可以先看；没对上的小问会标出来。`}</div>
-       <div class="actions"><a class="btn red" href="${playerUrl(j)}" style="text-decoration:none">打开动画</a><a class="btn ghost" href="#/mine" style="text-decoration:none">我的题目</a><a href="https://github.com/z3Ra1n/nanti-dongqilai/issues" target="_blank" rel="noopener" style="color:var(--soft);font-size:13px">这道题有问题？反馈</a></div>`;
+       <div class="actions"><a class="btn red" href="${playerUrl(j)}" style="text-decoration:none">打开动画</a><a class="btn ghost" href="#/mine" style="text-decoration:none">我的题目</a><a href="https://github.com/z3Ra1n/pocketlab/issues" target="_blank" rel="noopener" style="color:var(--soft);font-size:13px">这道题有问题？反馈</a></div>`;
   if (!finished) pollTimer = window.setTimeout(() => { if (location.hash === `#/job/${id}`) void showJob(id); }, 3000);
 }
 

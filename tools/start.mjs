@@ -1,4 +1,4 @@
-// 一条命令打开“难题动起来”：检查 Node 版本 → 已经开着就直接打开网页 → 装依赖 → 需要时重新打包 → 启动服务 → 打开浏览器。
+// 一条命令打开“口袋实验室”：检查 Node 版本 → 已经开着就直接打开网页 → 装依赖 → 需要时重新打包 → 启动服务 → 打开浏览器。
 // npm start、启动-Mac.command、启动-Windows.bat 都走这里。
 //   PORT=5181 npm start   换端口；NO_OPEN=1 npm start   不自动打开浏览器
 // 这个文件只用很老的 Node 也认得的写法，版本太旧时才能好好说出来，而不是报一串语法错误。
@@ -14,9 +14,9 @@ const stop = (text) => { console.error('\n  ' + text.split('\n').join('\n  ') + 
 const [a, b] = process.versions.node.split('.').map(Number);
 if (!(a > 23 || (a === 23 && b >= 6) || (a === 22 && b >= 18))) stop('Node.js 版本太旧：现在是 ' + process.version + '，需要 22.18 或更新。\n到 https://nodejs.org 下载 LTS 版本装上，再打开一次。');
 
-/** 这个端口上是什么：'ours' 难题动起来已经开着，'other' 别的程序，'free' 空着 */
+/** 这个端口上是什么：'ours' 口袋实验室已经开着，'other' 别的程序，'free' 空着 */
 const who = (port) => new Promise((done) => {
-  const req = http.get({ host: '127.0.0.1', port: port, path: '/', timeout: 3000 }, (res) => { let s = ''; res.setEncoding('utf8'); res.on('data', (d) => { s += d; }); res.on('end', () => done(/data-local/.test(s) && s.includes('难题动起来') ? 'ours' : 'other')); });
+  const req = http.get({ host: '127.0.0.1', port: port, path: '/', timeout: 3000 }, (res) => { let s = ''; res.setEncoding('utf8'); res.on('data', (d) => { s += d; }); res.on('end', () => done(/data-local/.test(s) && s.includes('口袋实验室') ? 'ours' : 'other')); });
   req.on('timeout', () => { req.destroy(); done('other'); });
   // 连不上：再试着占一下，占得住才是真的空着
   req.on('error', () => { const s = net.createServer(); s.once('error', () => done('other')); s.listen(port, '127.0.0.1', () => s.close(() => done('free'))); });
@@ -50,12 +50,12 @@ if (!fs.existsSync(at('node_modules')) || time('package-lock.json') > time('node
   console.log('\n  正在安装（第一次或更新后才需要）……\n');
   // 国内连官方源常常很慢或连不上：失败时换镜像再试一次
   const args = ['install', '--no-audit', '--no-fund'];
-  if (!run(args) && !(console.log('\n  没装上，换国内镜像再试一次……\n'), run(args.concat('--registry=https://registry.npmmirror.com')))) stop('还是没装上。多半是网络问题：检查一下网络或代理，再打开一次。\n上面的英文里有具体原因，可以发到 https://github.com/z3Ra1n/nanti-dongqilai/issues');
+  if (!run(args) && !(console.log('\n  没装上，换国内镜像再试一次……\n'), run(args.concat('--registry=https://registry.npmmirror.com')))) stop('还是没装上。多半是网络问题：检查一下网络或代理，再打开一次。\n上面的英文里有具体原因，可以发到 https://github.com/z3Ra1n/pocketlab/issues');
 }
 const built = time('dist/index.html');
 if (!built || ['engine', 'player', 'prompt', 'problems', 'papers', 'tools', 'vite.config.js', 'package.json'].some((f) => newest(at(f)) > built)) {
   console.log('\n  正在打包（第一次或更新后才需要）……\n');
-  if (!run(['run', '-s', 'build'])) stop('打包没成功，上面的文字里有原因。可以发到 https://github.com/z3Ra1n/nanti-dongqilai/issues');
+  if (!run(['run', '-s', 'build'])) stop('打包没成功，上面的文字里有原因。可以发到 https://github.com/z3Ra1n/pocketlab/issues');
 }
 
 const kid = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/main.mjs'], { cwd: root, stdio: 'inherit', env: Object.assign({}, process.env, { PORT: String(port) }) });

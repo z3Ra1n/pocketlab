@@ -4,9 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f2efe8" />
-  <title>难题动起来</title>
+  <title>口袋实验室</title>
   <meta name="description" content="一道高中物理难题，按小问播放：小球什么时候离开轨道，木板和物块什么时候共速，粒子在磁场里怎么绕。引擎算的数和标准答案放在一起对照。">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect width='22' height='22' rx='6' fill='%231f2326'/%3E%3Crect x='5' y='12' width='12' height='2' fill='%23f5f4f0' transform='rotate(-28 11 13)'/%3E%3Ccircle cx='13.5' cy='8.5' r='2.5' fill='%23e06a50'/%3E%3C/svg%3E" />
+  <link rel="icon" href="./logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="stylesheet" href="./style.css" />
 <link rel="stylesheet" id="webfont" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" media="print">
 <script>{ const f = document.getElementById('webfont'), on = () => { f.media = 'all'; }; if (f.sheet) on(); else f.onload = on; }</script>
@@ -16,7 +17,7 @@
   <div class="app">
     <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" aria-label="拖动调整左右两栏宽度，双击恢复" title="拖动调整宽度，双击恢复"></div>
     <header class="bar">
-      <a class="brand" href="./" title="回到首页"><i class="mark" aria-hidden="true"></i><h1>难题动起来</h1></a>
+      <a class="brand" href="./" title="回到首页"><i class="mark" aria-hidden="true"></i><h1>口袋实验室</h1></a>
       <a id="backBtn" class="back" href="./#/library"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3.5M7.5 3.8 3.3 8l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="backName">题库</span></a>
       <div class="switch" id="switch">
         <button id="prevQ" class="sw-step" aria-label="上一题" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -133,7 +134,7 @@
     <textarea id="fbNote" rows="3" maxlength="1200" placeholder="比如：第 2 问物块应该先减速、再和木板一起加速"></textarea>
     <p id="fbWhat" class="fb-what"></p>
     <p id="fbSaid" class="fb-said" role="status"></p>
-    <footer><button id="fbCopy" class="tool">复制反馈内容</button><a id="fbForm" class="tool" target="_blank" rel="noopener" hidden>填反馈表</a><a id="fbGo" class="primary" href="https://github.com/z3Ra1n/nanti-dongqilai/issues/new" target="_blank" rel="noopener">到 GitHub 提交</a></footer>
+    <footer><button id="fbCopy" class="tool">复制反馈内容</button><a id="fbForm" class="tool" target="_blank" rel="noopener" hidden>填反馈表</a><a id="fbGo" class="primary" href="https://github.com/z3Ra1n/pocketlab/issues/new" target="_blank" rel="noopener">到 GitHub 提交</a></footer>
   </section></div>
   <script type="module" src="./main.ts"></script>
 </body>
