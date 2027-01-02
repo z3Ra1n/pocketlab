@@ -39,6 +39,8 @@ export function remember(key: string, solved: Solved) { keep(key, solved); void 
 
 export type Mine = { id: string; name: string; problem: Problem; image?: string; spoiler?: boolean; time: number; repair?: string; original?: Problem; attempts?: number; lastPasteIssue?: PasteIssue; /** 怎么来的，卡片上显示；没有就是贴回来的 */ src?: string };
 export const allMine = async () => ((await request<Mine[]>('mine', 'readonly', (s) => s.getAll())) ?? []).map((m) => ({ ...m, name: mineName(m) })).sort((a, b) => b.time - a.time);
+/** 读得到这个浏览器里的题吗（读不到时 allMine 给的也是空的，和“没有题”分不开） */
+export const mineReadable = async () => (await request('mine', 'readonly', (s) => s.count())) !== undefined;
 /** 存进浏览器；真的写进去了才算成功。存不下（无痕窗口、空间满了、被禁用）时通知页面，让用户自己留一份 */
 let onLost: (m: Mine) => void = () => {};
 export const whenNotSaved = (tell: (m: Mine) => void) => { onLost = tell; };

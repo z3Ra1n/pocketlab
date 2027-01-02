@@ -8,6 +8,8 @@ export const FORM = '';
 
 /** 在微信、QQ、小红书、抖音这些 App 里打开的网页：存不了文件，App 清缓存时题也会没 */
 export const IN_APP = /MicroMessenger|\bQQ\/|Weibo|xhsdiscover|XiaoHongShu|aweme|BytedanceWebview|NewsArticle|DingTalk|AlipayClient|ZhihuHybrid|BiliApp/i.test(navigator.userAgent);
+/** iPhone、iPad 的浏览器和 Mac 的 Safari：连续 7 天没来过的网站，存的东西会被自动清掉（https://webkit.org/tracking-prevention/），“我的题目”里要提醒 */
+export const FORGETS = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent);
 
 /** 复制文字。有的浏览器（微信、QQ 里打开的网页，不是 https 的地址）不给用新接口，退回老办法；两样都不行返回 false */
 export async function copyText(text: string): Promise<boolean> {

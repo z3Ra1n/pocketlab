@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isBackup, KIND, merge, pack, restoredText, unpack } from '../player/backup.ts';
+import { isBackup, KIND, merge, missedText, pack, restoredText, unpack } from '../player/backup.ts';
 import { mineFrom } from '../player/lesson-input.ts';
 import type { Mine } from '../player/cache.ts';
 
@@ -53,5 +53,8 @@ await ok('结果说清楚：放回几道，为什么有的没放', () => {
   const say = (x: Partial<Parameters<typeof restoredText>[0]>) => restoredText({ saved: 0, same: 0, bad: [], lost: [], broken: false, newer: false, ...x });
   assert.deepEqual(say({ saved: 5 }), { text: '放回了 5 道题。', ok: true }); assert.equal(say({ same: 3 }).text, '文件里的 3 道题这里都有，没有重复放。'); assert.equal(say({ saved: 1, same: 2 }).text, '放回了 1 道题。有 2 道这里本来就有，没有重复放。');
   assert.equal(say({ saved: 1, lost: ['甲', '乙', '丙', '丁'] }).ok, false); assert.match(say({ lost: ['甲', '乙', '丙', '丁'] }).text, /4 道没能存进浏览器.*“甲”、“乙”、“丙” 等/); assert.match(say({ saved: 2, broken: true }).text, /后半截坏了/);
+});
+await ok('备份时有题读不出来：说清楚少了哪几道', () => {
+  assert.equal(missedText([]), ''); assert.equal(missedText(['甲']), '有 1 道读不出来，没有存进去：“甲”。'); assert.match(missedText(['甲', '乙', '丙', '丁'], true), /^存在这个浏览器里的题暂时读不出来.*有 4 道读不出来.*“丙” 等。$/);
 });
 console.log(`备份和恢复：${n}/${n} 通过`);

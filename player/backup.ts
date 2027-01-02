@@ -62,6 +62,8 @@ export async function merge(rows: Row[], have: Pick<Mine, 'id' | 'problem' | 'or
 
 const names = (xs: string[]) => `${xs.slice(0, 3).map((x) => `“${x}”`).join('、')}${xs.length > 3 ? ' 等' : ''}`;
 export const sizeText = (bytes: number) => bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
+/** 备份时有题没收进来，一定要说，免得以为都存好了。unread：这个浏览器里的题整个读不出来 */
+export const missedText = (missed: string[], unread = false) => `${unread ? '存在这个浏览器里的题暂时读不出来，没有存进去。' : ''}${missed.length ? `有 ${missed.length} 道读不出来，没有存进去：${names(missed)}。` : ''}`;
 /** 恢复完的那句话：放回几道、为什么有的没放 */
 export function restoredText(r: { saved: number; same: number; bad: string[]; lost: string[]; broken: boolean; newer: boolean }): { text: string; ok: boolean } {
   const s: string[] = [];

@@ -6,7 +6,7 @@ import { itemOf, readFrom, writeFrom, type From } from './from.ts';
 import prompts from '../prompt/提示词.json';
 import { escapeHtml as esc, mineName } from './typeset.ts';
 import { guessTopic } from '../engine/topic.ts';
-import { IN_APP, LOCAL, REPO, copyText } from './site.ts';
+import { FORGETS, IN_APP, LOCAL, REPO, copyText } from './site.ts';
 
 type Settings = { baseUrl: string; model: string; vision: boolean; maxTokens: number; hasKey: boolean; keyTail: string; ready: boolean; fromEnv: boolean };
 type Job = { model?: string | null; tokens?: number; id: string; state: 'queued' | 'running' | 'done' | 'partial' | 'failed'; topic: string; phase?: string | null; live?: { think: number; chars: number }; round: number; title?: string | null; label?: string | null; created: number; finished?: number | null; error?: string | null; position?: number; repair?: string | null; hasImage?: boolean; text?: string };
@@ -518,7 +518,7 @@ function renderKeep() {
   const here = mineRows.filter((r) => r.kind === 'local').length; let last = 0; try { last = Number(JSON.parse(localStorage.getItem('nanti-backup') ?? '{}').t) || 0; } catch { /* 当没备份过 */ }
   const fresh = last ? mineRows.filter((r) => r.time > last && (r.st === 'ok' || r.st === 'part')).length : 0;
   $('mineKeep').hidden = !mineRows.length;
-  $('mineKeep').querySelector('span')!.textContent = `${LOCAL ? here ? `其中 ${here} 道只存在这个浏览器里，清掉浏览器数据就没了。` : '' : IN_APP ? '题存在这个 App 打开的网页里，App 清缓存就没了。' : '题只存在这个浏览器里，清掉浏览器数据就没了。'}${last ? `${shortDay(last)}备份过${fresh ? `，之后新放了 ${fresh} 道` : ''}。` : ''}`;
+  $('mineKeep').querySelector('span')!.textContent = `${LOCAL ? here ? `其中 ${here} 道只存在这个浏览器里，清掉浏览器数据就没了。` : '' : IN_APP ? '题存在这个 App 打开的网页里，App 清缓存就没了。' : FORGETS ? '题只存在这个浏览器里。清掉浏览器数据，或者超过 7 天没打开本站，就没了。' : '题只存在这个浏览器里，清掉浏览器数据就没了。'}${last ? `${shortDay(last)}备份过${fresh ? `，之后新放了 ${fresh} 道` : ''}。` : ''}`;
 }
 function mineSay(text: string, kind: 'ok' | 'err' | 'run' = 'ok') { const el = $('mineMsg'); el.dataset.kind = kind; el.hidden = !text; el.querySelector('p')!.textContent = text; }
 $('mineMsg').querySelector('button')!.onclick = () => mineSay('');
