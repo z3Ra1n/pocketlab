@@ -187,8 +187,11 @@
 <!-- 我的题目 -->
 <section class="page" id="p-mine">
   <div class="wrap mine">
-    <div class="page-head"><div><h1>我的题目</h1><p class="sub2" id="mineCount"></p></div>
+    <div class="page-head"><div><h1>我的题目</h1><p class="sub2" id="mineCount"></p>
+      <p class="sub2 keep" id="mineKeep" hidden><span></span><button type="button" class="txt" id="mineSave">备份成文件</button><button type="button" class="txt" data-restore>从备份恢复</button></p></div>
       <div class="head-acts"><label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg><input id="mineQ" type="search" placeholder="搜我放过的题…" aria-label="搜索我的题目"></label><a class="btn red" href="#/put">放一道题</a></div></div>
+    <div class="mine-msg" id="mineMsg" role="status" hidden><p></p><button type="button" aria-label="关掉这条提示"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <input type="file" id="mineFile" accept=".json,application/json" hidden>
     <div class="chips" id="mineTabs"></div>
     <div class="mine-grid" id="mineList"></div>
     <p class="prog-note" id="progNote" hidden>学习记录：<span id="progCount"></span>，只存在这个浏览器里。<button type="button" class="txt" id="progClear">清空</button></p>

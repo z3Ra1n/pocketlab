@@ -798,3 +798,11 @@ button.cm-chip:hover, a.cm-chip:hover { background:var(--sel); }
   #libChips { flex-direction:column; align-items:stretch; flex-wrap:nowrap; overflow:visible; gap:8px; } #libChips .sep { display:none; } #libChips .clear { align-self:flex-start; }
   #libChips .grp { display:flex; align-items:center; gap:8px; overflow-x:auto; scrollbar-width:none; } #libChips .grp::-webkit-scrollbar { display:none; } #libChips .grp > * { flex:none; }
 }
+/* 我的题目：存在哪、备份和恢复，做完以后说一句结果 */
+.keep { max-width:44em; line-height:1.75; } .keep span:not(:empty) { margin-right:10px; } .keep .txt { margin:0 16px 0 0; white-space:nowrap; } .keep .txt:last-child { margin-right:0; }
+.txt:hover { text-decoration:underline; text-underline-offset:3px; }
+.mine-msg { display:flex; align-items:flex-start; gap:10px; margin:0 0 14px; padding:11px 10px 11px 16px; border-radius:12px; background:var(--tint); font-size:14px; line-height:1.75; } .mine-msg[hidden] { display:none; }
+.mine-msg p { flex:1; min-width:0; margin:0; overflow-wrap:anywhere; } .mine-msg[data-kind=ok] { background:var(--green-soft); } .mine-msg[data-kind=err] { background:var(--red-soft); } .mine-msg[data-kind=run] button { visibility:hidden; }
+.mine-msg button { flex:none; display:grid; place-items:center; width:26px; height:26px; padding:0; border:0; border-radius:8px; background:none; color:var(--soft); } .mine-msg button:hover { color:var(--ink); background:var(--tint2); }
+.mine-msg svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
+@media (pointer:coarse) { .keep .txt, .empty-state .txt { padding:8px 0; } .mine-msg button { width:36px; height:36px; margin:-5px -4px -5px 0; } }

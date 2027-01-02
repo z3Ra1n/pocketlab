@@ -37,7 +37,7 @@ export const has = async (key: string) => (await request<IDBValidKey>('solved', 
 export const store = (key: string, solved: Solved) => request('solved', 'readwrite', (s) => s.put(solved, key));
 export function remember(key: string, solved: Solved) { keep(key, solved); void request('solved', 'readwrite', (s) => s.put(solved, key)); }
 
-export type Mine = { id: string; name: string; problem: Problem; image?: string; spoiler?: boolean; time: number; repair?: string; original?: Problem; attempts?: number; lastPasteIssue?: PasteIssue };
+export type Mine = { id: string; name: string; problem: Problem; image?: string; spoiler?: boolean; time: number; repair?: string; original?: Problem; attempts?: number; lastPasteIssue?: PasteIssue; /** 怎么来的，卡片上显示；没有就是贴回来的 */ src?: string };
 export const allMine = async () => ((await request<Mine[]>('mine', 'readonly', (s) => s.getAll())) ?? []).map((m) => ({ ...m, name: mineName(m) })).sort((a, b) => b.time - a.time);
 /** 存进浏览器；真的写进去了才算成功。存不下（无痕窗口、空间满了、被禁用）时通知页面，让用户自己留一份 */
 let onLost: (m: Mine) => void = () => {};

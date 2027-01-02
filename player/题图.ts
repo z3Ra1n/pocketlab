@@ -1,3 +1,5 @@
+import { shrink } from './picture.ts';
+
 /** 讲解模式题图：适应画面，滚轮/双指缩放，拖动平移。 */
 export function imageStage(box: HTMLElement, changed: (src: string) => void) {
   const img = box.querySelector<HTMLImageElement>('img')!, empty = box.querySelector<HTMLElement>('.image-empty')!;
@@ -13,7 +15,7 @@ export function imageStage(box: HTMLElement, changed: (src: string) => void) {
   }
   function read(f?: File) {
     if (!f?.type.startsWith('image/')) return;
-    const r = new FileReader(); r.onload = () => { const src = String(r.result); show(src); changed(src); }; r.readAsDataURL(f);
+    void shrink(f).then((src) => { show(src); changed(src); }, () => {});
   }
   file.onchange = () => { read(file.files?.[0]); file.value = ''; };
   reset.onclick = () => { scale = 1; x = y = 0; paint(); };

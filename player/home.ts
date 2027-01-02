@@ -6,7 +6,7 @@ import { itemOf, readFrom, writeFrom, type From } from './from.ts';
 import prompts from '../prompt/提示词.json';
 import { escapeHtml as esc, mineName } from './typeset.ts';
 import { guessTopic } from '../engine/topic.ts';
-import { LOCAL, REPO, copyText } from './site.ts';
+import { IN_APP, LOCAL, REPO, copyText } from './site.ts';
 
 type Settings = { baseUrl: string; model: string; vision: boolean; maxTokens: number; hasKey: boolean; keyTail: string; ready: boolean; fromEnv: boolean };
 type Job = { model?: string | null; tokens?: number; id: string; state: 'queued' | 'running' | 'done' | 'partial' | 'failed'; topic: string; phase?: string | null; live?: { think: number; chars: number }; round: number; title?: string | null; label?: string | null; created: number; finished?: number | null; error?: string | null; position?: number; repair?: string | null; hasImage?: boolean; text?: string };
@@ -71,7 +71,7 @@ async function route() {
   comeBack();
   if (name === 'settings') void showSettings(new URLSearchParams(query));
   if (name === 'put') showPut(new URLSearchParams(query));
-  if (name === 'mine') void showMine().then(placeBack);
+  mineSay(''); if (name === 'mine') { void showMine().then(placeBack); try { const m = JSON.parse(sessionStorage.getItem('nanti-mine-msg') ?? 'null'); if (m) { sessionStorage.removeItem('nanti-mine-msg'); mineSay(String(m.text), m.ok ? 'ok' : 'err'); } } catch { /* 没有要说的 */ } }
   if (name === 'job') void showJob(parts[1]);
   if (name === 'library') void showLibrary(new URLSearchParams(query)).then(placeBack);
   if (name === 'home') void loadCatalog().then(() => requestAnimationFrame(placeBack)).catch(() => {});
@@ -433,7 +433,7 @@ async function showJob(id?: string) {
 
 // ---------- 我的题目 ----------
 /** 播放器里“粘贴回复”放进来的题，存在这个浏览器的 IndexedDB（与 player/cache.ts 同一个库，打开方式要一致） */
-type LocalMine = { id: string; name: string; image?: string; time: number; problem?: { title?: string; stem?: string; topic?: string; unsupported?: string } };
+type LocalMine = { id: string; name: string; image?: string; time: number; src?: string; problem?: { title?: string; stem?: string; topic?: string; unsupported?: string } };
 let mineUnread = false;
 function localMine(): Promise<LocalMine[]> {
   mineUnread = false;
@@ -470,7 +470,7 @@ async function showMine() {
       return { id: a.id, kind: 'agent', title: a.title, topic: a.topic, time: a.time, src: c ? `AI 工具 · 检查 ${c.runs} 次 · ${mins} 分钟` : 'AI 工具',
         st: !c ? 'run' : c.stale ? 'run' : c.ok ? (a.unsupported ? 'part' : 'ok') : 'part', label: !c ? '还没检查' : c.stale ? '改过，待重新检查' : c.ok ? (a.unsupported ? '只有讲解' : c.label || '已核验') : '还没通过检查',
         img: a.hasImage ? `api/local/${encodeURIComponent(a.id)}/image` : undefined, href: `play.html?local=${encodeURIComponent(a.id)}` }; }),
-    ...local.map((m): MineRow => ({ id: m.id, kind: 'local', title: mineName(m), topic: m.problem?.topic ?? '', time: m.time, src: '粘贴回复', st: m.problem?.unsupported ? 'part' : 'ok', label: m.problem?.unsupported ? '只有讲解' : '可以播放', img: m.image, href: `play.html?mine=${encodeURIComponent(m.id)}` })),
+    ...local.map((m): MineRow => ({ id: m.id, kind: 'local', title: mineName(m), topic: m.problem?.topic ?? '', time: m.time, src: m.src ?? '粘贴回复', st: m.problem?.unsupported ? 'part' : 'ok', label: m.problem?.unsupported ? '只有讲解' : '可以播放', img: m.image, href: `play.html?mine=${encodeURIComponent(m.id)}` })),
   ].sort((x, y) => y.time - x.time);
   if (!mineRows.length && mineUnread) { box.innerHTML = '<div class="card empty-state"><b>暂时读不出这个浏览器里的题</b><span>可能开着无痕窗口，或者浏览器关了网站存储。已经放过的题不一定丢了：关掉这个网站的其他标签页，刷新再看。</span></div>'; $('mineTabs').innerHTML = ''; return; }
   if (!mineRows.length && err.includes('没有启动')) { box.innerHTML = `<div class="card empty">${esc(err)}</div>`; $('mineTabs').innerHTML = ''; return; }
@@ -479,11 +479,11 @@ async function showMine() {
 }
 function renderMine() {
   const box = $('mineList'), q = mineQ.trim().toLowerCase();
-  paintSoon(); $('mineCount').textContent = mineRows.length ? `共 ${mineRows.length} 道，${mineRows.filter((r) => r.st === 'ok').length} 道可以直接播放${LOCAL ? '' : '。题存在这个浏览器里，清理浏览器数据会一起清掉'}` : '放过的题都会出现在这里';
+  paintSoon(); $('mineCount').textContent = mineRows.length ? `共 ${mineRows.length} 道，${mineRows.filter((r) => r.st === 'ok').length} 道可以直接播放` : '放过的题都会出现在这里'; renderKeep();
   $('mineTabs').innerHTML = mineRows.length ? MINE_TABS.map(([k, n]) => { const c = k === 'all' ? mineRows.length : mineRows.filter((r) => r.st === k).length;
     return k !== 'all' && !c ? '' : `<button data-k="${k}" aria-pressed="${k === mineTab}">${n}<small>${c}</small></button>`; }).join('') : '';
   $('mineTabs').querySelectorAll<HTMLButtonElement>('button').forEach((b) => { b.onclick = () => { mineTab = b.dataset.k as typeof mineTab; renderMine(); }; });
-  if (!mineRows.length) { box.innerHTML = `<div class="card empty-state">${emptyArt}<b>还没有放过题</b><span>${LOCAL ? '拍一道题、贴上答案，几分钟后就能在这里逐问播放' : '复制提示词问你常用的聊天 AI，把回复贴回来，就能在这里逐问播放'}；也可以先看看题库里做好的题。</span><div class="acts"><a class="btn red" href="#/put">放第一道题</a><a class="btn ghost" href="#/library">看题库</a></div></div>`; return; }
+  if (!mineRows.length) { box.innerHTML = `<div class="card empty-state">${emptyArt}<b>还没有放过题</b><span>${LOCAL ? '拍一道题、贴上答案，几分钟后就能在这里逐问播放' : '复制提示词问你常用的聊天 AI，把回复贴回来，就能在这里逐问播放'}；也可以先看看题库里做好的题。</span><div class="acts"><a class="btn red" href="#/put">放第一道题</a><a class="btn ghost" href="#/library">看题库</a></div><span>换过手机或浏览器？<button type="button" class="txt" data-restore>从备份恢复</button></span></div>`; return; }
   const shown = mineRows.filter((r) => (mineTab === 'all' || r.st === mineTab) && (!q || `${r.title} ${r.topic} ${r.src}`.toLowerCase().includes(q)));
   box.innerHTML = shown.length ? shown.map((r, i) => `<div class="card mcard rv" style="--d:${Math.min(i, 9) * 35}ms" data-id="${esc(r.id)}">
       <a class="mimg" href="${esc(r.href)}">${r.img ? `<img loading="lazy" alt="" src="${esc(r.img)}">` : ''}<span class="ph">${secIcon(TOPIC_ICON[r.topic] ?? r.topic)}</span></a>
@@ -510,6 +510,33 @@ async function mineAction(id: string, act: string, btn: HTMLButtonElement) {
     } catch (e) { toast((e as Error).message, 'err'); btn.disabled = false; btn.textContent = '再生成一次'; }
   }
 }
+
+// 备份和恢复：收题、存文件、写回浏览器的代码在 backup-io.ts，点到才加载
+const shortDay = (t: number) => new Date(t).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });
+/** 题数下面那一行：题存在哪、上次什么时候备份的，后面跟着“备份成文件 / 从备份恢复” */
+function renderKeep() {
+  const here = mineRows.filter((r) => r.kind === 'local').length; let last = 0; try { last = Number(JSON.parse(localStorage.getItem('nanti-backup') ?? '{}').t) || 0; } catch { /* 当没备份过 */ }
+  const fresh = last ? mineRows.filter((r) => r.time > last && (r.st === 'ok' || r.st === 'part')).length : 0;
+  $('mineKeep').hidden = !mineRows.length;
+  $('mineKeep').querySelector('span')!.textContent = `${LOCAL ? here ? `其中 ${here} 道只存在这个浏览器里，清掉浏览器数据就没了。` : '' : IN_APP ? '题存在这个 App 打开的网页里，App 清缓存就没了。' : '题只存在这个浏览器里，清掉浏览器数据就没了。'}${last ? `${shortDay(last)}备份过${fresh ? `，之后新放了 ${fresh} 道` : ''}。` : ''}`;
+}
+function mineSay(text: string, kind: 'ok' | 'err' | 'run' = 'ok') { const el = $('mineMsg'); el.dataset.kind = kind; el.hidden = !text; el.querySelector('p')!.textContent = text; }
+$('mineMsg').querySelector('button')!.onclick = () => mineSay('');
+let keeping = false;
+async function keep(what: string, job: (io: typeof import('./backup-io.ts')) => Promise<{ text: string; ok: boolean }>) {
+  if (keeping) return; keeping = true; mineSay(`${what}…`, 'run');
+  try { const r = await job(await import('./backup-io.ts')); await showMine(); mineSay(r.text, r.ok ? 'ok' : 'err'); }
+  catch (e) { mineSay((e as Error).message, 'err'); } finally { keeping = false; }
+}
+$('mineSave').onclick = () => void keep('正在打包', (io) => io.backup());
+if (IN_APP) $('mineSave').textContent = '备份成文字';   // 存不了文件，改成复制文字，见 backup-io.ts
+const mineFile = $<HTMLInputElement>('mineFile'), putBack = (f?: File | null) => { if (f) void keep('正在读文件', (io) => io.restoreFile(f, (i, n) => mineSay(`正在放回 ${i} / ${n} 道…`, 'run'))); };
+if (/Android/i.test(navigator.userAgent)) mineFile.removeAttribute('accept');   // 安卓按类型筛文件，从微信、QQ 收到的 .json 常被当成别的类型，灰掉选不了
+mineFile.onchange = () => { putBack(mineFile.files?.[0]); mineFile.value = ''; };
+$('p-mine').addEventListener('click', (e) => { if ((e.target as Element).closest('[data-restore]')) mineFile.click(); });
+$('p-mine').ondragover = (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); };
+$('p-mine').ondrop = (e) => { const f = e.dataTransfer?.files[0]; if (f) { e.preventDefault(); putBack(f); } };
+
 $<HTMLInputElement>('mineQ').oninput = (e) => { mineQ = (e.target as HTMLInputElement).value; renderMine(); };
 
 

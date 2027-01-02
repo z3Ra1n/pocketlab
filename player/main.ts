@@ -5,7 +5,10 @@ import type { SimResult, Snapshot, Stage, EventRec } from '../engine/sim.ts';
 import type { BasisResult } from '../engine/basis.ts';
 import { nice } from '../engine/num.ts';
 import katex from 'katex';
-import { readLessonReply, lessonFallback, unreadable, validateLesson } from './lesson-input.ts';
+import { lessonFallback, mineFrom, unreadable, validateLesson } from './lesson-input.ts';
+import { isBackup, pack } from './backup.ts';
+import { fetchJob, fetchLocal } from './fetch-mine.ts';
+import { shrink } from './picture.ts';
 import { verifyState, verification, type VerifyState } from './verification.ts';
 import { imageStage } from './题图.ts';
 import { attemptsOf, nextAttempt, noticeFor, adviceFor, unreadableRepair, againText, switchTopic, topicRows, topicExamples, type PasteIssue } from './paste-state.ts';
@@ -18,7 +21,7 @@ import { drawChart, drawPlot, hasChart } from './charts.ts';
 import { chartHeight, toolbarCaption } from './visual-rules.ts';
 import { sampleAt, tailEnd } from './timeline.ts';
 import { byYear, chooseDim, phasesOf, stageLines, SEC_GROUPS, secOf, studentIdea, topicOf, yearOf, type Phase } from './view-rules.ts';
-import { pieces, punctuatedHtml, plainToTex, qLabel, askLabels, escapeHtml as h, nameOf } from './typeset.ts';
+import { pieces, punctuatedHtml, plainToTex, qLabel, askLabels, escapeHtml as h } from './typeset.ts';
 import { colorMath, type MathVisibility } from './math-colors.ts';
 import { fitFormulas } from './formula-fit.ts';
 import { storyHints } from '../engine/validate.ts';
@@ -1290,7 +1293,11 @@ function renderPasteIssue() {
   if (lessonButton && old) lessonButton.onclick = () => { closeBox(); if (current === `m:${old.id}` && document.body.dataset.state === 'ready') select(0); else { open(`m:${old.id}`); keepView = 0; } };
 }
 const showImage = (src?: string) => { pendingImage = src; if (!replacingId) draft.image = src; ($('dropImg') as HTMLImageElement).src = src ?? ''; $('dropImg').hidden = !src; $('dropText').hidden = !!src; };
-const readImage = (f: File) => { if (!f.type.startsWith('image/')) return; const r = new FileReader(); r.onload = () => showImage(String(r.result)); r.readAsDataURL(f); };
+/** 先放上原图，缩小好了再换掉。缩的时候就点了“开始演示”：题图不丢，存下的那张随后也换成小的 */
+const readImage = (f: File) => {
+  if (!f.type.startsWith('image/')) return;
+  const r = new FileReader(); r.onload = () => { const full = String(r.result); showImage(full); void shrink(f).then((small) => { if (pendingImage === full) return showImage(small); const m = mine.find((x) => x.image === full); if (m && small !== full) { m.image = small; void saveMine(m); } }, () => {}); }; r.readAsDataURL(f);
+};
 ($('imageFile') as HTMLInputElement).onchange = (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) readImage(f); };
 $('drop').tabIndex = 0;
 $('drop').onkeydown = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); ($('imageFile') as HTMLInputElement).click(); } };
@@ -1320,7 +1327,17 @@ $('replaceReply').onclick = () => { const m = mine.find((m) => `m:${m.id}` === c
 $('pasteClose').onclick = closeBox;
 $('pasteBox').onclick = (e) => { if (e.target === $('pasteBox')) closeBox(); };
 $('pasteBox').onkeydown = (e) => { if (e.key === 'Escape') closeBox(); };
+/** 贴进来的是一份备份（微信这类 App 里存不了文件，只能把题复制成文字带出来）：全部放回，结果在“我的题目”里说 */
+async function pasteBackup(text: string) {
+  const btn = $('pasteRun') as HTMLButtonElement, box = $('pasteErr'); btn.disabled = true; box.hidden = true;
+  try {
+    const { restore } = await import('./backup-io.ts'), { text: say, ok } = await restore(text);
+    try { sessionStorage.setItem('nanti-mine-msg', JSON.stringify({ text: say, ok })); sessionStorage.removeItem('nanti-paste'); } catch { /* 只是少一句提示 */ }
+    location.href = './#/mine';
+  } catch (e) { box.hidden = false; box.textContent = (e as Error).message; } finally { btn.disabled = false; }
+}
 $('pasteRun').onclick = () => {
+  const given = ($('pasteText') as HTMLTextAreaElement).value; if (isBackup(given)) return void pasteBackup(given);
   const old = savedEditing(), box = $('pasteText') as HTMLTextAreaElement, other = otherTopic(box.value, Object.keys(prompts));
   // AI 说这题不属于这个板块：给出对的那份说明，不算一次失败
   if (other) {
@@ -1339,8 +1356,8 @@ $('pasteRun').onclick = () => {
   }
   const attempts = nextAttempt(old, draft.attempts);
   if (old) old.attempts = attempts; else { draft.attempts = attempts; draft.text = ($('pasteText') as HTMLTextAreaElement).value; }
-  let reply: ReturnType<typeof readLessonReply>;
-  try { reply = readLessonReply(($('pasteText') as HTMLTextAreaElement).value); }
+  let got: ReturnType<typeof mineFrom>;
+  try { got = mineFrom(($('pasteText') as HTMLTextAreaElement).value); }
   catch {
     const issue: PasteIssue = { kind: 'unreadable' };
     if (old) { old.lastPasteIssue = issue; void saveMine(old); if (current === `m:${old.id}`) { activeRepair = unreadableRepair; renderRepairGuide(); } }
@@ -1349,15 +1366,11 @@ $('pasteRun').onclick = () => {
     const input = $('pasteText') as HTMLTextAreaElement; input.focus({ preventScroll: true }); input.select(); $('pasteErr').scrollIntoView({ block: 'nearest' });
     return;
   }
-  const p = reply.problem;
-  const issue: PasteIssue | undefined = reply.repair ? { kind: 'scene', count: reply.issueCount } : p.unsupported ? { kind: 'unsupported' } : undefined;
-  const repair = reply.repair ?? (p.unsupported ? `这道题还不能演示，请对照原题完善场景，保留小问和分步解答，重新输出完整回复。${KEEP_SIM}` : undefined);
-  const m: Mine = { id: old?.id ?? crypto.randomUUID(), name: nameOf(p), problem: p,
-    image: pendingImage ?? old?.image, time: old?.time ?? Date.now(), original: reply.original, repair, attempts, lastPasteIssue: issue };
+  const m: Mine = { ...got, id: old?.id ?? crypto.randomUUID(), image: pendingImage ?? old?.image, time: old?.time ?? Date.now(), attempts };
   if (old) mine[mine.indexOf(old)] = m; else mine.unshift(m);
   automaticOwner = `m:${m.id}:${attempts}`; copied = undefined;
   fromPut = false; void saveMine(m); renderPasteIssue(); closeBox(); open(`m:${m.id}`);
-  autoRepair(`m:${m.id}`, attempts, repair ?? '');
+  autoRepair(`m:${m.id}`, attempts, m.repair ?? '');
   if (!old) { draft = { attempts: 0, text: '' }; draftSerial++; try { sessionStorage.removeItem('nanti-paste'); } catch { /* 无妨 */ } }
   ($('pasteText') as HTMLTextAreaElement).value = ''; showImage(undefined);
 };
@@ -1435,49 +1448,11 @@ if (QA) {
   const ce = console.error.bind(console); console.error = (...a: unknown[]) => { (window as unknown as { __qa: { errors: string[] } }).__qa.errors.push(a.map(String).join(' ').slice(0, 300)); ce(...a); };
 }
 
-/** AI 编程工具做好的题（我的题目/<名字>/standard.json，经 /api/local/:id 读取）：每次打开都按文件最新内容放进“我的题目” */
-async function openLocal(id: string): Promise<string | undefined> {
-  try {
-    const r = await fetch(`api/local/${encodeURIComponent(id)}`); if (!r.ok) return undefined;
-    const j = await r.json() as { id: string; reply: string; hasImage?: boolean };
-    const reply = readLessonReply(j.reply), p = reply.problem;
-    let image: string | undefined;
-    if (j.hasImage) try { const b = await (await fetch(`api/local/${encodeURIComponent(id)}/image`)).blob(); image = await new Promise<string>((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.readAsDataURL(b); }); } catch { /* 没有题图也能看 */ }
-    const m: Mine = { id: `local-${j.id}`, name: p.title ?? j.id, problem: p, image, time: Date.now(), original: reply.original, repair: reply.repair ?? undefined, attempts: 1 };
-    const i = mine.findIndex((x) => x.id === m.id); if (i >= 0) mine[i] = m; else mine.unshift(m);
-    await saveMine(m);
-    return `m:${m.id}`;
-  } catch { return undefined; }
-}
-
-/** 题目有好几张截图时，按顺序上下拼成一张 */
-async function stack(blobs: Blob[]): Promise<string> {
-  if (blobs.length === 1) return new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.readAsDataURL(blobs[0]); });
-  const im = await Promise.all(blobs.map((b) => createImageBitmap(b))), w = Math.max(...im.map((x) => x.width)), gap = 12;
-  const c = document.createElement('canvas'); c.width = w; c.height = im.reduce((h, x) => h + Math.round(x.height * w / x.width), 0) + gap * (im.length - 1);
-  const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); let y = 0;
-  for (const x of im) { const h = Math.round(x.height * w / x.width); g.drawImage(x, 0, y, w, h); y += h + gap; }
-  return c.toDataURL('image/jpeg', 0.88);
-}
-/** 从网站服务取一道生成好的题（/api/jobs/:id），存成“我放进来的题”；返回选择器里的值 */
-async function openJob(id: string): Promise<string | undefined> {
-  try {
-    const r = await fetch(`api/jobs/${encodeURIComponent(id)}`);
-    if (!r.ok) return undefined;
-    const j = await r.json() as { id: string; title?: string; reply?: string; repair?: string; hasImage?: boolean; images?: ('q' | 'a')[]; together?: boolean; created: number };
-    if (!j.reply) return undefined;
-    const reply = readLessonReply(j.reply), p = reply.problem;
-    let image: string | undefined;
-    if (j.hasImage) try {
-      const roles = j.images ?? ['q'], urls = j.images ? roles.map((r, k) => r === 'q' ? `api/jobs/${encodeURIComponent(id)}/image/${k}` : '').filter(Boolean) : [`api/jobs/${encodeURIComponent(id)}/image`];
-      image = await stack(await Promise.all(urls.map(async (u) => (await fetch(u)).blob())));
-    } catch { /* 没图也能看 */ }
-    const m: Mine = { id: `job-${j.id}`, name: p.title ?? j.title ?? nameOf(p), problem: p, image, spoiler: j.together || undefined, time: j.created, original: reply.original, repair: reply.repair ?? j.repair ?? undefined, attempts: 1,
-      lastPasteIssue: reply.repair ? { kind: 'scene', count: reply.issueCount } : undefined };
-    const i = mine.findIndex((x) => x.id === m.id); if (i >= 0) mine[i] = m; else mine.unshift(m);
-    await saveMine(m);
-    return `m:${m.id}`;
-  } catch { return undefined; }
+/** 存在自己电脑上的题（自动生成的、“我的题目”文件夹里的）：每次打开都读最新的，放进“我放进来的题”；返回选择器里的值 */
+async function openSaved(got: Promise<Mine | undefined>): Promise<string | undefined> {
+  const m = await got; if (!m) return undefined;
+  const i = mine.findIndex((x) => x.id === m.id); if (i >= 0) mine[i] = m; else mine.unshift(m);
+  await saveMine(m); return `m:${m.id}`;
 }
 void (async () => {
   const stored = await allMine(); mine = [...mine, ...stored.filter((s) => !mine.some((m) => m.id === s.id))];   // 启动读取较慢时，不覆盖已经放进来的题
@@ -1486,16 +1461,16 @@ void (async () => {
   const params = new URLSearchParams(location.search), libKey = params.get('lib'), jobId = params.get('job');
   whenNotSaved((m) => {
     const box = $('saveNote'), [file, ok] = box.querySelectorAll('button');
-    box.querySelector('span')!.textContent = `“${m.name}”没能存进浏览器，关掉或刷新页面就没了（多半是无痕窗口，或者浏览器空间满了）。可以先存成文件，下次放题时把文件里的内容贴进来。`;
-    file.onclick = () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(m.original ?? m.problem, null, 2)], { type: 'application/json' })); a.href = url; a.download = `${m.name.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 40)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
+    box.querySelector('span')!.textContent = `“${m.name}”没能存进浏览器，关掉或刷新页面就没了（多半是无痕窗口，或者浏览器空间满了）。可以先存成文件，以后在“我的题目”点“从备份恢复”，选它就能放回来。`;
+    file.onclick = async () => { const { download } = await import('./backup-io.ts'); download(pack([m], Date.now()), `${m.name.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 40)}.json`); };
     ok.onclick = () => { box.hidden = true; }; box.hidden = false;
   });
   // 网址里指名的题找不到时要说出来，不能悄悄放上次看的那道
   let lost = '', seen = false; try { seen = !!localStorage.getItem('nanti-last'); } catch { /* 读不到就当没看过 */ }
   if (libKey) { const plain = (x: string) => x.replace(/[\s/·-]+/g, ''), k = library.findIndex((p) => p.key === libKey), like = k >= 0 ? k : library.findIndex((p) => plain(p.key) === plain(libKey)); if (like >= 0) start = `l:${like}`; else lost = `题库里没有“${libKey}”这道题，可能换了名字。下面是${seen ? '你上次看的题' : '另一道题'}。`; }
-  if (jobId) { const got = await openJob(jobId); if (got) start = got; else lost = '没有找到这道生成的题，可能已经删掉，或者是在别的电脑上生成的。'; }
-  const localId = params.get('local'); if (localId) { const got = await openLocal(localId); if (got) start = got; else lost = `“我的题目”文件夹里没有“${localId}”，可能改了名字或在别的电脑上。`; }
-  const mineId = params.get('mine'); if (mineId) { if (mine.some((m) => m.id === mineId)) start = `m:${mineId}`; else lost = '自己放的题只存在放它的那个浏览器里，这里没有这一道。'; }
+  if (jobId) { const got = await openSaved(fetchJob(jobId)); if (got) start = got; else lost = '没有找到这道生成的题，可能已经删掉，或者是在别的电脑上生成的。'; }
+  const localId = params.get('local'); if (localId) { const got = await openSaved(fetchLocal(localId)); if (got) start = got; else lost = `“我的题目”文件夹里没有“${localId}”，可能改了名字或在别的电脑上。`; }
+  const mineId = params.get('mine'); if (mineId) { if (mine.some((m) => m.id === mineId)) start = `m:${mineId}`; else lost = '自己放的题只存在放它的那个浏览器里，这里没有这一道。在那边的“我的题目”点“备份成文件”，把文件拿到这里恢复，就能看了。'; }
   lostText = lost; $('lostNote').querySelector('button')!.onclick = () => { $('lostNote').hidden = true; };
   fromPut = !!params.get('paste');
   if (params.has('thumb')) document.body.classList.add('thumb');

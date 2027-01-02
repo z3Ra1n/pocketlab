@@ -6,6 +6,9 @@ export const REPO = 'https://github.com/z3Ra1n/pocketlab';
 /** 不用 GitHub 账号也能填的反馈表（问卷、群邀请的地址）。有了就填在这里，反馈窗口会多一个入口；空着就不显示 */
 export const FORM = '';
 
+/** 在微信、QQ、小红书、抖音这些 App 里打开的网页：存不了文件，App 清缓存时题也会没 */
+export const IN_APP = /MicroMessenger|\bQQ\/|Weibo|xhsdiscover|XiaoHongShu|aweme|BytedanceWebview|NewsArticle|DingTalk|AlipayClient|ZhihuHybrid|BiliApp/i.test(navigator.userAgent);
+
 /** 复制文字。有的浏览器（微信、QQ 里打开的网页，不是 https 的地址）不给用新接口，退回老办法；两样都不行返回 false */
 export async function copyText(text: string): Promise<boolean> {
   try { if (navigator.clipboard) { await navigator.clipboard.writeText(text); return true; } } catch { /* 换老办法 */ }

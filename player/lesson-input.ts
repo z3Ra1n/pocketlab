@@ -2,6 +2,9 @@ import { extractJson } from '../engine/parse.ts';
 import { validate, formatRepair } from '../engine/validate.ts';
 import type { Problem } from '../engine/solve.ts';
 import { salvage } from '../engine/salvage.ts';
+import { KEEP_SIM } from '../engine/repair.ts';
+import { nameOf } from './typeset.ts';
+import type { Mine } from './cache.ts';
 
 export const unreadable = '这段回复里没有找到题目的小问。请确认复制的是 AI 的整段回复。';
 /** 讲解独立于模型检查；模型的字段、表达式和数值错误都不能挡住文字。 */
@@ -39,4 +42,11 @@ export function readLessonReply(text: string): { problem: Problem; original?: Pr
   // 只有个别小问、个别字段读不懂：先跳过它们，场景照常演示
   const usable = salvage(p); if (usable) return { problem: usable, original: p };
   return { problem: lessonFallback(p), original: p, repair: formatRepair(errors), issueCount: errors.length };
+}
+/** 一段回复整理成“我的题目”里的一条，编号、题图、时间由调用的地方补上。贴回来的回复、备份文件里的题都走这里：一样要过检查 */
+export function mineFrom(text: string): Pick<Mine, 'name' | 'problem' | 'original' | 'repair' | 'lastPasteIssue'> {
+  const { problem, original, repair, issueCount } = readLessonReply(text);
+  return { name: nameOf(problem), problem, original,
+    repair: repair ?? (problem.unsupported ? `这道题还不能演示，请对照原题完善场景，保留小问和分步解答，重新输出完整回复。${KEEP_SIM}` : undefined),
+    lastPasteIssue: repair ? { kind: 'scene', count: issueCount } : problem.unsupported ? { kind: 'unsupported' } : undefined };
 }
