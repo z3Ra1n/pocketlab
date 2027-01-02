@@ -1,6 +1,7 @@
 // 算过的题记在浏览器里：内存一层，IndexedDB 一层。引擎代码变了，旧结果自动作废。
 import type { PasteIssue } from './paste-state.ts';
 import type { Problem, Solved } from '../engine/solve.ts';
+import { mineName } from './typeset.ts';
 import VERSION from 'virtual:engine-version';   // 引擎全部源文件的指纹（tools/网页插件.mjs）：改了任何一个，旧结果自动作废
 
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -37,7 +38,7 @@ export const store = (key: string, solved: Solved) => request('solved', 'readwri
 export function remember(key: string, solved: Solved) { keep(key, solved); void request('solved', 'readwrite', (s) => s.put(solved, key)); }
 
 export type Mine = { id: string; name: string; problem: Problem; image?: string; spoiler?: boolean; time: number; repair?: string; original?: Problem; attempts?: number; lastPasteIssue?: PasteIssue };
-export const allMine = async () => ((await request<Mine[]>('mine', 'readonly', (s) => s.getAll())) ?? []).sort((a, b) => b.time - a.time);
+export const allMine = async () => ((await request<Mine[]>('mine', 'readonly', (s) => s.getAll())) ?? []).map((m) => ({ ...m, name: mineName(m) })).sort((a, b) => b.time - a.time);
 /** 存进浏览器；真的写进去了才算成功。存不下（无痕窗口、空间满了、被禁用）时通知页面，让用户自己留一份 */
 let onLost: (m: Mine) => void = () => {};
 export const whenNotSaved = (tell: (m: Mine) => void) => { onLost = tell; };

@@ -538,9 +538,8 @@ function buildTimeline() {
 // ---------- 转折点：播放到这里停一下，可以前后跳 ----------
 const KEY_TYPES = new Set(['collide', 'hit', 'land', 'same_velocity', 'leave', 'enter', 'stop', 'force_off', 'force_on', 'apsis', 'unlock', 'separate', 'slip', 'kick', 'out', 'extreme', 'split']);
 let keyEvents: EventRec[] = [], holdAt: EventRec[] = [], holdUntil = 0, evtUntil = 0;
-const nameOf = (id?: string) => id ?? '';
 function eventText(e: EventRec) {
-  const a = nameOf(e.a), b = nameOf(e.b);
+  const a = e.a ?? '', b = e.b ?? '';
   switch (e.type) {
     case 'collide': return b ? `${a} 与 ${b} 相碰` : `${a} 相碰`;
     case 'hit': return b ? `${a} 撞到 ${b}` : `${a} 撞到挡板`;
@@ -696,7 +695,8 @@ function draw() {
   const at = view >= 0 ? P.asks[view].at : undefined;
   const before = at?.phase === 'before' || (at?.event === 'collide' && at.phase !== 'after');
   const snap = sampleAt(sim, t, before ? 'before' : 'after');
-  active().update(snap); lastSnap = snap;
+  const stage = active(); if (stage !== stage3d || stage3d.shows(sim)) stage.update(snap);   // 刚换到另一问时先画的这一笔，立体画面里还是上一问的物体，等它换好再画
+  lastSnap = snap;
   const ph = phases.find((p) => t >= p.t0 - 1e-9 && t < p.t1 - 1e-9) ?? phases.at(-1);
   if (ph !== lastPhase) { lastPhase = ph; [...$('track').children].forEach((b, i) => b.classList.toggle('now', phases[i] === ph)); }
   updateToolbar(); updateLegend();

@@ -424,7 +424,7 @@ export class Scene3D {
 
   private buildRopes() {
     const f = this.frame; this.extra.clear(); this.model.add(this.extra); this.ropeLines = []; this.scriptVecs = []; this.pivots.clear();
-    for (const c of this.sim.fields ?? []) { const p = this.mesh(new THREE.SphereGeometry(f.span * .05, 40, 28), material(color, { roughness: .5 }), this.model); p.position.set(c.x, c.y, 0); }
+    for (const c of this.sim.fields ?? []) { const p = this.mesh(new THREE.SphereGeometry(f.span * .05, 40, 28), material('#5a90c8', { roughness: .5 }), this.model); p.position.set(c.x, c.y, 0); }   // 中心天体，和平面图一样的蓝
     for (const rope of this.sim.ropes ?? []) {
       const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: mapColor('#1b2a33') })); this.model.add(line); this.ropeLines.push({ rope, line });
       for (const p of rope.via) { const w = this.mesh(new THREE.CylinderGeometry(f.size * .34, f.size * .34, f.size * .22, 28), material('#dfe6e6', { metalness: .35 }), this.model); w.rotation.x = Math.PI / 2; w.position.set(p[0], p[1], 0); }
@@ -469,6 +469,8 @@ export class Scene3D {
       sv.label.node.textContent = v.label ?? ''; sv.label.anchor.position.set(b.x + dir.x * (L + f.span * .03), b.y + dir.y * (L + f.span * .03), (b.z ?? 0) + dir.z * (L + f.span * .03));
     });
   }
+  /** 现在摆的是不是这个场景 */
+  shows(sim: SimResult) { return this.sim === sim; }
   update(s: Snapshot) {
     if (!this.sim) return;
     const f = this.frame; this.lastSnap = s; this.drawExtras(s);

@@ -15,6 +15,7 @@
     "卷目录": "node tools/卷目录.ts",
     "求解": "node tools/求解.ts",
     "test": "node tests/全部.mjs",
+    "类型": "node tools/类型检查.mjs",
     "test:题库": "node tests/run.ts",
     "prompt": "node prompt/build.ts",
     "server": "node --disable-warning=ExperimentalWarning server/main.mjs"

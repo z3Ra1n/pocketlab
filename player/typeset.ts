@@ -153,4 +153,6 @@ export function punctuatedHtml(input: Piece[], math: (s: string) => string, text
   }).join('');
 }
 /** 题目没写标题时，用题干开头当名字，免得列表里全是“我放进来的题” */
-export const nameOf = (P: { title?: string; stem?: string }): string => { const t = P.title?.trim(); if (t) return t; const s = String(P.stem ?? '').replace(/\$[^$]*\$/g, '…').replace(/^\s*(?:\d+\s*[.．、])?\s*(?:[（(]\s*\d+\s*分\s*[)）])?\s*(?:如图(?:所示)?[，,]?)?/, '').split(/[。；\n]/)[0].trim(); return s ? s.length > 18 ? `${s.slice(0, 18)}…` : s : '我放进来的题'; };
+export const nameOf = (P: { title?: string; stem?: string }): string => { const t = P.title?.trim(); if (t) return t; const s = String(P.stem ?? '').replace(/\$[^$]*\$/g, '…').replace(/^\s*(?:\d+\s*[.．、])?\s*(?:[（(]\s*\d+\s*分\s*[)）])?\s*(?:如图(?:所示)?(?:[，,]|为|是)?)?/, '').split(/[。；\n]/)[0].trim(); return s ? s.length > 18 ? `${s.slice(0, 18)}…` : s : '我放进来的题'; };
+/** 存着的题叫什么。2026-12-30 到 2027-01-02 之间放的题，名字存坏了（存成了整道题），读出来时按题目重新取 */
+export const mineName = (m: { name?: unknown; problem?: { title?: string; stem?: string } }): string => typeof m.name === 'string' && m.name.trim() ? m.name : nameOf(m.problem ?? {});

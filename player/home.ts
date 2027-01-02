@@ -4,7 +4,7 @@ import { byYear, SEC_GROUPS } from './view-rules.ts';
 import { dropProgress, hrefOf, isDone, lastOpen, readProgress } from './progress.ts';
 import { itemOf, readFrom, writeFrom, type From } from './from.ts';
 import prompts from '../prompt/提示词.json';
-import { escapeHtml as esc } from './typeset.ts';
+import { escapeHtml as esc, mineName } from './typeset.ts';
 import { guessTopic } from '../engine/topic.ts';
 import { LOCAL, REPO, copyText } from './site.ts';
 
@@ -433,7 +433,7 @@ async function showJob(id?: string) {
 
 // ---------- 我的题目 ----------
 /** 播放器里“粘贴回复”放进来的题，存在这个浏览器的 IndexedDB（与 player/cache.ts 同一个库，打开方式要一致） */
-type LocalMine = { id: string; name: string; image?: string; time: number; problem?: { topic?: string; unsupported?: string } };
+type LocalMine = { id: string; name: string; image?: string; time: number; problem?: { title?: string; stem?: string; topic?: string; unsupported?: string } };
 let mineUnread = false;
 function localMine(): Promise<LocalMine[]> {
   mineUnread = false;
@@ -470,7 +470,7 @@ async function showMine() {
       return { id: a.id, kind: 'agent', title: a.title, topic: a.topic, time: a.time, src: c ? `AI 工具 · 检查 ${c.runs} 次 · ${mins} 分钟` : 'AI 工具',
         st: !c ? 'run' : c.stale ? 'run' : c.ok ? (a.unsupported ? 'part' : 'ok') : 'part', label: !c ? '还没检查' : c.stale ? '改过，待重新检查' : c.ok ? (a.unsupported ? '只有讲解' : c.label || '已核验') : '还没通过检查',
         img: a.hasImage ? `api/local/${encodeURIComponent(a.id)}/image` : undefined, href: `play.html?local=${encodeURIComponent(a.id)}` }; }),
-    ...local.map((m): MineRow => ({ id: m.id, kind: 'local', title: m.name || '我放进来的题', topic: m.problem?.topic ?? '', time: m.time, src: '粘贴回复', st: m.problem?.unsupported ? 'part' : 'ok', label: m.problem?.unsupported ? '只有讲解' : '可以播放', img: m.image, href: `play.html?mine=${encodeURIComponent(m.id)}` })),
+    ...local.map((m): MineRow => ({ id: m.id, kind: 'local', title: mineName(m), topic: m.problem?.topic ?? '', time: m.time, src: '粘贴回复', st: m.problem?.unsupported ? 'part' : 'ok', label: m.problem?.unsupported ? '只有讲解' : '可以播放', img: m.image, href: `play.html?mine=${encodeURIComponent(m.id)}` })),
   ].sort((x, y) => y.time - x.time);
   if (!mineRows.length && mineUnread) { box.innerHTML = '<div class="card empty-state"><b>暂时读不出这个浏览器里的题</b><span>可能开着无痕窗口，或者浏览器关了网站存储。已经放过的题不一定丢了：关掉这个网站的其他标签页，刷新再看。</span></div>'; $('mineTabs').innerHTML = ''; return; }
   if (!mineRows.length && err.includes('没有启动')) { box.innerHTML = `<div class="card empty">${esc(err)}</div>`; $('mineTabs').innerHTML = ''; return; }
